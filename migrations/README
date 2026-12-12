@@ -1,0 +1,18 @@
+Database migrations (Alembic, via Flask-Migrate). Single-database configuration for Flask.
+
+Who owns the schema?
+  * SQLite (the default, database/chanakya.db): the app still creates missing tables at start-up with
+    db.create_all(), exactly as before. database/migrate.py upgrades old SQLite files.
+  * PostgreSQL (DATABASE_URL=postgresql://...): ONLY these migrations. The app never runs create_all()
+    on PostgreSQL; at start-up it just warns if the database is behind the newest migration.
+
+Commands (run from the project folder, virtual environment active):
+  flask --app app db upgrade              apply all migrations to the database in DATABASE_URL
+  flask --app app db current              show which migration the database is at
+  flask --app app db upgrade --sql        print the SQL instead of running it (review before applying)
+  flask --app app db migrate -m "..."     after changing models.py: generate a new migration, then REVIEW it
+  flask --app app db stamp 0001_initial   mark an existing database (with the schema already in place) as
+                                          up to date WITHOUT running anything
+
+0001_initial is the baseline: all 26 tables as they exist today. Never "upgrade" the existing SQLite
+database with it - its tables already exist; use "stamp" if it should ever be tracked by Alembic.

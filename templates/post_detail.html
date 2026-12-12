@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ post.title or 'Post' }}{% endblock %}
+{% block container_class %}narrow{% endblock %}
+
+{# Recursive macro: shows a comment, then its replies indented underneath. #}
+{% macro render_comment(c, depth) %}
+<div class="comment" id="comment-{{ c.id }}">
+    <div class="comment-head">
+        {{ m.avatar(c.author) }}
+        <a href="{{ url_for('profiles.view_profile', user_id=c.author.id) }}">{{ c.author.name }}</a>
+        <span class="faint">· {{ c.created_at | timeago }}</span>
+    </div>
+    <div class="post-content" style="margin:6px 0 0 40px">{{ c.content }}</div>
+    <div class="row" style="margin:6px 0 0 40px">
+        {{ m.upvote('comment', c, c.id in comment_upvoted) }}
+        {% if c.user_id == current_user.id or current_user.is_admin %}
+        <form class="inline-form" method="post" action="{{ url_for('posts.delete_comment', comment_id=c.id) }}">
+            {{ m.csrf() }}<button class="button danger small" type="submit">{{ icon('trash') }} Delete</button>
+        </form>
+        {% endif %}
+    </div>
+    <details class="reply-form" style="margin-left:40px">
+        <summary>Reply</summary>
+        <form method="post" action="{{ url_for('posts.add_comment', post_id=post.id) }}">
+            {{ m.csrf() }}
+            <input type="hidden" name="parent_id" value="{{ c.id }}">
+            <textarea name="content" required placeholder="Write a reply..." aria-label="Reply"></textarea>
+            <button class="button small" type="submit">Post reply</button>
+        </form>
+    </details>
+    {% if children.get(c.id) %}
+    <div class="replies">
+        {% for r in children.get(c.id) %}{{ render_comment(r, depth + 1) }}{% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<p class="breadcrumbs"><a href="{{ url_for('posts.list_posts') }}">Discussions</a> › <strong>{{ (post.title or 'Post')[:60] }}</strong></p>
+<article class="card">
+    <div class="person" style="margin-bottom:14px">
+        {{ m.avatar(post.author, 'md') }}
+        <div>
+            <a class="person-name" href="{{ url_for('profiles.view_profile', user_id=post.author.id) }}">{{ post.author.name }}</a>
+            <div class="meta"><span>{{ post.author.department }}</span><span class="dot">{{ post.created_at | timeago }}</span></div>
+        </div>
+    </div>
+    <h1>{{ post.title or 'Untitled post' }}</h1>
+    <div style="margin:4px 0 14px">{{ m.tags(post.tags) }}</div>
+    <div class="post-content" style="font-size:15.5px;line-height:1.75">{{ post.content }}</div>
+
+    {% if post.attachments %}
+    <div class="card-section" style="margin:18px -20px 0;padding-bottom:4px">
+        <h3>{{ icon('paperclip', 'sm') }} Attachments</h3>
+        <ul class="list-plain">
+            {% for a in post.attachments %}
+                {% if a.paper %}
+                    <li>{{ icon('file', 'sm') }} <a href="{{ url_for('library.view_paper', paper_id=a.paper.id) }}">{{ a.paper.title }}</a></li>
+                {% elif a.url %}
+                    <li>{{ icon('link', 'sm') }} <a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.label or a.url }}</a></li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="row" style="margin-top:16px">
+        {{ m.upvote('post', post, post_upvoted) }}
+        {% if post.user_id == current_user.id or current_user.is_admin %}
+        <form class="inline-form" method="post" action="{{ url_for('posts.delete_post', post_id=post.id) }}">
+            {{ m.csrf() }}<button class="button danger small" type="submit">{{ icon('trash') }} Delete post</button>
+        </form>
+        {% endif %}
+    </div>
+</article>
+
+<section class="card" id="comments">
+    <h2 style="margin-top:0">{{ comment_total }} comment{{ '' if comment_total == 1 else 's' }}</h2>
+    <form method="post" action="{{ url_for('posts.add_comment', post_id=post.id) }}">
+        {{ m.csrf() }}
+        <textarea name="content" required placeholder="Add to the discussion..." aria-label="Comment"></textarea>
+        <button class="button" type="submit" style="margin-top:8px">{{ icon('chat') }} Comment</button>
+    </form>
+    {% for c in children.get(None, []) %}{{ render_comment(c, 0) }}{% endfor %}
+</section>
+{% endblock %}

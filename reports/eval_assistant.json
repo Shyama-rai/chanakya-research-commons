@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-12-06T12:02:17",
+  "passage_ranking": [
+    {
+      "ranker": "lead",
+      "paper_recall@8": 0.92,
+      "passage_hit@1": 0.0,
+      "passage_hit@5": 0.0,
+      "passage_mrr": 0.0658693509688345
+    },
+    {
+      "ranker": "keyword",
+      "paper_recall@8": 0.92,
+      "passage_hit@1": 0.89,
+      "passage_hit@5": 0.92,
+      "passage_mrr": 0.9025
+    },
+    {
+      "ranker": "meaning",
+      "paper_recall@8": 0.92,
+      "passage_hit@1": 0.65,
+      "passage_hit@5": 0.8,
+      "passage_mrr": 0.7120305139722433
+    },
+    {
+      "ranker": "app (app)",
+      "paper_recall@8": 0.92,
+      "passage_hit@1": 0.88,
+      "passage_hit@5": 0.9,
+      "passage_mrr": 0.8919369369369369
+    }
+  ],
+  "chosen_threshold": 0.5,
+  "abstention": [
+    {
+      "threshold": "chosen on validation",
+      "value": 0.5,
+      "answer_rate_known(test)": 0.91,
+      "answer_rate_topic(test)": 0.9583333333333334,
+      "abstain_rate_offtopic(test)": 0.9333333333333333
+    },
+    {
+      "threshold": "app constant",
+      "value": 0.5,
+      "answer_rate_known(test)": 0.91,
+      "answer_rate_topic(test)": 0.9583333333333334,
+      "abstain_rate_offtopic(test)": 0.9333333333333333
+    },
+    {
+      "threshold": "never abstain",
+      "value": 0.0,
+      "answer_rate_known(test)": 1.0,
+      "answer_rate_topic(test)": 1.0,
+      "abstain_rate_offtopic(test)": 0.0
+    }
+  ],
+  "end_to_end": {
+    "topic_questions": 48,
+    "answer_rate": 0.9583333333333334,
+    "citation_topic_precision": 0.7423913043478261,
+    "answer_sentences": 215,
+    "groundedness": 1.0,
+    "valid_citations": 1.0,
+    "mean_latency_s": 0.054
+  },
+  "off_topic_relevance": [
+    0.3384117928306864,
+    0.36541157876008246,
+    0.3265416375488863,
+    0.356821622370628,
+    0.0,
+    0.20780483117113277,
+    0.4034837192439216,
+    1.0,
+    0.2169857458490044,
+    0.24764806653102983,
+    0.4101464265897652,
+    0.5,
+    1.0,
+    0.2329604350993048,
+    0.24710379747546643,
+    0.20224090459660554,
+    0.33748208589907724,
+    0.2745202270107479,
+    0.26750259829373507,
+    0.0,
+    0.1645355866254311,
+    0.4065478169248815,
+    0.2390622713805077,
+    0.6666666666666666,
+    0.38159879583119155,
+    0.2014756629602595,
+    0.266139856928488,
+    0.29069109370349966,
+    0.18465190159444503,
+    0.23431666660446637
+  ]
+}

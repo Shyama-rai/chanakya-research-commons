@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Add to library{% endblock %}
+{% block container_class %}narrow{% endblock %}
+
+{% block content %}
+{{ m.page_head('Add to your library', 'Paste a DOI, an arXiv ID or a web link. Title, authors and abstract are fetched automatically from OpenAlex or arXiv, and the item also joins the university-wide Chanakya Library.', 'Library') }}
+<div class="card">
+    <form method="post" action="{{ url_for('library.add_item') }}">
+        {{ m.csrf() }}
+        <label for="identifier">DOI, arXiv ID or URL</label>
+        <input id="identifier" type="text" name="identifier" required value="{{ form.get('identifier', '') }}"
+               placeholder="10.1038/nature14539  ·  1706.03762  ·  https://...">
+
+        <label for="title">Title (optional)</label>
+        <input id="title" type="text" name="title" maxlength="300" value="{{ form.get('title', '') }}">
+        <div class="hint">Only needed for web links without a readable title, or when you are offline.</div>
+
+        <label for="note">Private note (optional)</label>
+        <textarea id="note" name="note">{{ form.get('note', '') }}</textarea>
+
+        {% if collections %}
+        <label for="collection_id">Add to collection (optional)</label>
+        <select id="collection_id" name="collection_id">
+            <option value="">None</option>
+            {% for c in collections %}<option value="{{ c.id }}" {{ 'selected' if form.get('collection_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        {% endif %}
+
+        <div class="form-actions"><button class="button" type="submit">{{ icon('plus') }} Add to library</button>
+            <a class="button secondary" href="{{ url_for('library.my_library') }}">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

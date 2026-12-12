@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ paper.title[:60] }}{% endblock %}
+
+{% block content %}
+<p class="breadcrumbs"><a href="{{ url_for('library.browse_papers') }}">Papers</a> › <strong>{{ paper.title[:70] }}{{ '…' if paper.title|length > 70 }}</strong></p>
+<div class="grid-2">
+<div>
+    <article class="card">
+        <div class="row" style="gap:6px">
+            <span class="badge gold" style="text-transform:capitalize">{{ paper.item_type }}</span>
+            {% if paper.publication_year %}<span class="badge">{{ icon('calendar', 'sm') }} {{ paper.publication_year }}</span>{% endif %}
+            {% if paper.cited_by_count %}<span class="badge">{{ icon('quote', 'sm') }} Cited by {{ '{:,}'.format(paper.cited_by_count) }}</span>{% endif %}
+            {% if paper.pagerank %}<span class="badge" title="PageRank in the citation graph (1.0 = average paper)">{{ icon('star', 'sm') }} Influence {{ '%.1f'|format(paper.pagerank) }}× average</span>{% endif %}
+        </div>
+        <h1 style="margin-top:12px">{{ paper.title }}</h1>
+        <div class="meta" style="font-size:14.5px">
+            <span>{{ paper.authors or 'Unknown authors' }}</span>
+            {% if paper.venue %}<span class="dot">{{ paper.venue }}</span>{% endif %}
+        </div>
+        <div style="margin:12px 0">{{ m.tags(paper.tags) }}</div>
+        {% if paper.abstract %}
+            <h3 style="margin-top:16px">Abstract</h3>
+            <p class="abstract">{{ paper.abstract }}</p>
+        {% endif %}
+        <div class="row" style="margin-top:14px">
+            {% if paper.doi %}<span class="badge">DOI: {{ paper.doi }}</span>{% endif %}
+            {% if paper.arxiv_id %}<span class="badge">arXiv: {{ paper.arxiv_id }}</span>{% endif %}
+            {% if paper.link and (paper.link.startswith('http://') or paper.link.startswith('https://')) %}
+                <a class="button secondary small" href="{{ paper.link }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }} Open original</a>
+            {% endif %}
+        </div>
+        {% if sources %}
+        <div class="alert-box" style="margin:16px 0 0;background:var(--navy-50);border-color:var(--navy-100);border-left-color:var(--navy-600)">
+            <span class="icon" style="color:var(--navy-600)">{{ icon('layers', 'sm') }} Found in</span>
+            <span>{{ sources | join(', ') }}{% if duplicates %} · {{ duplicates }} near-duplicate record{{ 's' if duplicates > 1 }} merged into this one{% endif %}</span>
+        </div>
+        {% endif %}
+    </article>
+
+    {% if discussed_in %}
+    <div class="section-title">{{ icon('chat') }}<h2>Discussed in</h2></div>
+    {% for post in discussed_in %}
+        <div class="card item"><a class="result-title" href="{{ url_for('posts.view_post', post_id=post.id) }}">{{ post.title or post.content[:80] }}</a>
+            <div class="meta">by {{ post.author.name }}</div></div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="section-title">{{ icon('sparkles') }}<h2>Members who saved this also saved</h2></div>
+    <div class="card flush">
+    {% for r in also_saved %}
+        <div class="card-section" style="{{ 'border-top:none' if loop.first }}">
+            <div class="reason">{{ r.reason }}</div>
+            <a class="result-title" href="{{ url_for('library.view_paper', paper_id=r.paper.id) }}">{{ r.paper.title }}</a>
+        </div>
+    {% else %}
+        <div class="card-section muted" style="border-top:none">No related items yet.</div>
+    {% endfor %}
+    </div>
+</div>
+
+<aside>
+    <div class="kpi" style="margin-bottom:16px">
+        <div class="kpi-icon">{{ icon('bookmark') }}</div>
+        <div class="value"><strong>{{ save_count }}</strong></div>
+        <div class="label">member{{ '' if save_count == 1 else 's' }} saved this</div>
+    </div>
+
+    <div class="card accent">
+        {% if my_save %}
+            <div class="card-title">{{ icon('check') }} In your library</div>
+            <p class="faint">Saved {{ my_save.saved_at | timeago }}</p>
+            <form method="post" action="{{ url_for('library.update_note', saved_id=my_save.id) }}">
+                {{ m.csrf() }}
+                <label for="note">Private note <span class="faint">(only you can see this)</span></label>
+                <textarea id="note" name="note">{{ my_save.note or '' }}</textarea>
+                <button class="button small" type="submit" style="margin-top:8px">Save note</button>
+            </form>
+
+            <h3 style="margin-top:18px">Collections</h3>
+            <ul class="list-plain">
+            {% for c in my_collections %}
+                <li class="spread">
+                    <span>{{ icon('folder', 'sm') }} {{ c.name }}</span>
+                    {% if c.id in in_collections %}
+                        <form class="inline-form" method="post" action="{{ url_for('library.remove_from_collection', collection_id=c.id, paper_id=paper.id) }}">
+                            {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button class="button secondary small" type="submit">Remove</button>
+                        </form>
+                    {% else %}
+                        <form class="inline-form" method="post" action="{{ url_for('library.add_to_collection', collection_id=c.id) }}">
+                            {{ m.csrf() }}<input type="hidden" name="paper_id" value="{{ paper.id }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button class="button small" type="submit">Add</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% else %}
+                <li class="muted">No collections yet. Create one in <a href="{{ url_for('library.my_library') }}">My Library</a>.</li>
+            {% endfor %}
+            </ul>
+
+            <form method="post" action="{{ url_for('library.unsave_paper', paper_id=paper.id) }}" style="margin-top:14px">
+                {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="button danger small" type="submit">{{ icon('trash') }} Remove from my library</button>
+            </form>
+        {% else %}
+            <div class="card-title">{{ icon('bookmark') }} Keep this paper</div>
+            <p class="muted">Saving adds it to your library and the university-wide Chanakya Library.</p>
+            <form method="post" action="{{ url_for('library.save_paper', paper_id=paper.id) }}">
+                {{ m.csrf() }}
+                <button class="button" type="submit" style="width:100%">{{ icon('bookmark') }} Save to my library</button>
+            </form>
+        {% endif %}
+        <p style="margin:14px 0 0"><a href="{{ url_for('posts.new_post', attach=paper.id) }}">{{ icon('chat', 'sm') }} Start a discussion about this</a></p>
+        <p style="margin:6px 0 0"><a href="{{ url_for('assistant.ask') }}">{{ icon('assistant', 'sm') }} Ask the research assistant</a></p>
+    </div>
+</aside>
+</div>
+{% endblock %}

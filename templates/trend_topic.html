@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}#{{ name }} trend{% endblock %}
+
+{% block content %}
+<p class="breadcrumbs"><a href="{{ url_for('trends.overview') }}">Trends</a> › <strong>#{{ name }}</strong></p>
+<div class="dash-head">
+    <div class="spread" style="align-items:flex-end">
+        <div>
+            <div class="eyebrow">Topic activity</div>
+            <h1>#{{ name }}</h1>
+            <p class="lead">Daily activity over the last six months. Shaded periods are spike alerts: activity far above the
+                topic's normal level for the previous 28 days.</p>
+        </div>
+        <a class="button" href="{{ url_for('profiles.topic', name=name) }}">{{ icon('hash') }} Topic page &amp; follow</a>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-title">{{ icon('chart') }} Daily activity units</div>
+    <div class="chart" data-chart="line" data-src="topic-chart"></div>
+    <script type="application/json" id="topic-chart">{{ chart|tojson }}</script>
+</section>
+
+<div class="grid-2">
+<section class="card">
+    <div class="card-title">{{ icon('alert') }} Spike alerts for #{{ name }}</div>
+    <ul class="list-plain">
+    {% for a in alerts %}
+        <li><strong style="color:var(--navy)">{{ a.window_start.strftime('%d %b') }} – {{ a.window_end.strftime('%d %b %Y') }}</strong>
+            <div class="muted">{{ a.count }} activity units where about {{ '%.0f'|format(a.baseline) }} is normal for that period
+                · anomaly score {{ '%.1f'|format(a.score) }}</div></li>
+    {% else %}<li class="muted">No spikes detected for this topic.</li>{% endfor %}
+    </ul>
+</section>
+<section class="card">
+    <div class="card-title">{{ icon('chat') }} Most upvoted discussions, last 30 days</div>
+    <ul class="list-plain">
+    {% for p in posts %}
+        <li><a href="{{ url_for('posts.view_post', post_id=p.id) }}">{{ p.title or p.content[:60] }}</a>
+            <div class="faint">by {{ p.author.name }} · {{ icon('upvote', 'sm') }} {{ p.upvote_count }}</div></li>
+    {% else %}<li class="muted">No recent discussions.</li>{% endfor %}
+    </ul>
+</section>
+</div>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

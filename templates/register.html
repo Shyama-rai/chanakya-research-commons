@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <aside class="auth-aside">
+        <div>
+            <div class="eyebrow">Join the Commons</div>
+            <h2>Your research profile, your library, your community.</h2>
+            <ul class="auth-points">
+                <li>{{ icon('graduation') }}<span><strong>Students, faculty and researchers</strong>One shared space for every department.</span></li>
+                <li>{{ icon('sparkles') }}<span><strong>Relevant from day one</strong>Your interests power paper and people suggestions immediately.</span></li>
+                <li>{{ icon('library') }}<span><strong>A library that grows</strong>Everything you save also enriches the Chanakya Library.</span></li>
+            </ul>
+        </div>
+        <p class="faint" style="color:#8A97B2;margin:0">Administrator accounts are created by the platform team.</p>
+    </aside>
+    <section class="auth-main">
+        <h1>Create your account</h1>
+        <p class="muted">Join the Chanakya research community.</p>
+
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            {{ m.csrf() }}
+            <label for="name">Full name</label>
+            <input id="name" type="text" name="name" required maxlength="100" value="{{ form.get('name', '') }}" autocomplete="name">
+
+            <label for="email">University email</label>
+            {%- set uni = (email_domains or []) | reject('equalto', '*') | list %}
+            {#- pattern = a convenience for the browser; the server always checks the domain itself -#}
+            <input id="email" type="email" name="email" required maxlength="120" value="{{ form.get('email', '') }}" autocomplete="email"
+                   {% if uni %}placeholder="name@{{ uni[0] }}"{% endif %}
+                   {% if email_pattern %}pattern="{{ email_pattern }}" title="Use your university address ending in {% for d in uni %}@{{ d }}{{ ' or ' if not loop.last }}{% endfor %}"{% endif %}
+                   aria-describedby="email-hint">
+            {% if uni %}<p class="faint" id="email-hint" style="margin:4px 0 0">Registration is open to university addresses ending in {% for d in uni %}<strong>@{{ d }}</strong>{{ ' or ' if not loop.last }}{% endfor %}.</p>{% endif %}
+
+            <div class="form-grid">
+                <div>
+                    <label for="password">Password</label>
+                    <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+                    <div class="hint">At least 8 characters.</div>
+                </div>
+                <div>
+                    <label for="confirm_password">Confirm password</label>
+                    <input id="confirm_password" type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+                </div>
+                <div>
+                    <label for="role">Role</label>
+                    <select id="role" name="role" required>
+                        {% for r in roles %}
+                            <option value="{{ r }}" {{ 'selected' if form.get('role') == r }}>{{ r | capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="department">Department</label>
+                    <select id="department" name="department" required>
+                        <option value="">Choose your department</option>
+                        {% for d in departments %}
+                            <option value="{{ d }}" {{ 'selected' if form.get('department') == d }}>{{ d }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <label for="research_interests">Research interests</label>
+            <textarea id="research_interests" name="research_interests"
+                      placeholder="Example: Artificial Intelligence, Data Science">{{ form.get('research_interests', '') }}</textarea>
+            <div class="hint">Describe your research in your own words.</div>
+
+            <label for="interest_tags">Interest tags</label>
+            <input id="interest_tags" type="text" name="interest_tags" value="{{ form.get('interest_tags', '') }}"
+                   placeholder="machine learning, nlp, data mining">
+            <div class="hint">Comma-separated topics. If left empty, tags are taken from your research interests.</div>
+
+            <div class="form-actions"><button class="button large" type="submit" style="width:100%">Create account {{ icon('arrow') }}</button></div>
+        </form>
+        <p class="switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </section>
+</div>
+{% endblock %}

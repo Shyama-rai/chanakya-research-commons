@@ -1,0 +1,101 @@
+{# Reusable template pieces. Import with: {% import "_macros.html" as m with context %} #}
+{% from "_icons.html" import icon %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro tags(tag_list) -%}
+{% for t in tag_list %}<a class="tag" href="{{ url_for('profiles.topic', name=t.name) }}">#{{ t.name }}</a>{% endfor %}
+{%- endmacro %}
+
+{% macro avatar(user, size='') -%}
+{% set parts = (user.name or '?').split() %}
+<span class="avatar {{ size }}" aria-hidden="true">{{ parts[0][:1] }}{{ parts[-1][:1] if parts|length > 1 }}</span>
+{%- endmacro %}
+
+{% macro page_head(title, lead=None, eyebrow=None) -%}
+<div class="page-head">
+    <div>
+        {% if eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}
+        <h1>{{ title }}</h1>
+        {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="row">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro empty(title, text='', ic='bulb') -%}
+<div class="empty">{{ icon(ic) }}<strong>{{ title }}</strong>{% if text %}<span>{{ text }}</span>{% endif %}{% if caller %}<div style="margin-top:12px">{{ caller() }}</div>{% endif %}</div>
+{%- endmacro %}
+
+{% macro upvote(target_type, target, is_on) -%}
+<form class="inline-form" method="post" action="{{ url_for('posts.toggle_upvote', target_type=target_type, target_id=target.id) }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    {#- the intent, so a double click sends "add" twice instead of toggling the vote off again -#}
+    <input type="hidden" name="action" value="{{ 'remove' if is_on else 'add' }}">
+    <button class="vote {{ 'on' if is_on }}" type="submit" title="{{ 'Remove upvote' if is_on else 'Upvote' }}" aria-pressed="{{ 'true' if is_on else 'false' }}">{{ icon('upvote', 'sm') }} {{ target.upvote_count or 0 }}</button>
+</form>
+{%- endmacro %}
+
+{% macro post_card(post, upvoted, n_comments=0, reasons=None) -%}
+<article class="card item">
+    {% if reasons %}<div class="reason">{{ reasons | join(' · ') }}</div>{% endif %}
+    <div class="person" style="margin-bottom:10px">
+        {{ avatar(post.author, 'md') }}
+        <div>
+            <a class="person-name" href="{{ url_for('profiles.view_profile', user_id=post.author.id) }}">{{ post.author.name }}</a>
+            <div class="meta"><span>{{ post.author.department }}</span><span class="dot">{{ post.created_at | timeago }}</span></div>
+        </div>
+    </div>
+    <h3><a href="{{ url_for('posts.view_post', post_id=post.id) }}">{{ post.title or (post.content[:80] ~ '...') }}</a></h3>
+    <p class="excerpt">{{ post.content[:260] }}{% if post.content|length > 260 %}…{% endif %}</p>
+    <div class="spread">
+        <div>{{ tags(post.tags) }}</div>
+        <div class="row">
+            {{ upvote('post', post, post.id in upvoted) }}
+            <a class="meta" href="{{ url_for('posts.view_post', post_id=post.id) }}#comments">{{ icon('chat', 'sm') }} {{ n_comments }} comment{{ '' if n_comments == 1 else 's' }}</a>
+            {% if post.attachments %}<span class="badge">{{ icon('paperclip', 'sm') }} {{ post.attachments|length }}</span>{% endif %}
+        </div>
+    </div>
+</article>
+{%- endmacro %}
+
+{% macro paper_card(paper, save_count=None, saved=False) -%}
+<article class="card item">
+    <div class="row" style="gap:6px;margin-bottom:6px">
+        <span class="badge gold" style="text-transform:capitalize">{{ paper.item_type }}</span>
+        {% if paper.publication_year %}<span class="badge">{{ icon('calendar', 'sm') }} {{ paper.publication_year }}</span>{% endif %}
+        {% if paper.pagerank and paper.pagerank > 1.5 %}<span class="badge" title="Citation PageRank (1.0 = average paper)">{{ icon('star', 'sm') }} Influence {{ '%.1f'|format(paper.pagerank) }}×</span>{% endif %}
+    </div>
+    <h3><a href="{{ url_for('library.view_paper', paper_id=paper.id) }}">{{ paper.title }}</a></h3>
+    <div class="meta">
+        <span>{{ paper.authors[:150] if paper.authors else 'Unknown authors' }}{% if paper.authors and paper.authors|length > 150 %}…{% endif %}</span>
+        {% if paper.venue %}<span class="dot">{{ paper.venue[:80] }}</span>{% endif %}
+    </div>
+    {% if paper.abstract %}<p class="excerpt">{{ paper.abstract[:240] }}…</p>{% endif %}
+    <div class="spread">
+        <div class="row">{% if save_count is not none %}<span class="badge">{{ icon('bookmark', 'sm') }} Saved by {{ save_count }} member{{ '' if save_count == 1 else 's' }}</span>{% endif %}</div>
+        {% if saved %}
+            <span class="badge navy">{{ icon('check', 'sm') }} In your library</span>
+        {% else %}
+            <form class="inline-form" method="post" action="{{ url_for('library.save_paper', paper_id=paper.id) }}">
+                {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="button small" type="submit">{{ icon('bookmark') }} Save</button>
+            </form>
+        {% endif %}
+    </div>
+</article>
+{%- endmacro %}
+
+{% macro pagination(p, endpoint) -%}
+{% if p.pages > 1 %}
+<nav class="pagination" aria-label="Pages">
+    {% set args = request.args.to_dict() %}
+    {% if p.has_prev %}{% set _ = args.update(page=p.prev_num) %}<a class="button secondary small" href="{{ url_for(endpoint, **args) }}">&larr; Previous</a>{% endif %}
+    <span class="muted">Page {{ p.page }} of {{ p.pages }}</span>
+    {% if p.has_next %}{% set _ = args.update(page=p.next_num) %}<a class="button secondary small" href="{{ url_for(endpoint, **args) }}">Next &rarr;</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

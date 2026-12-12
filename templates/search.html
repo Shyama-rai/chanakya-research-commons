@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Search: ' ~ q if q else 'Search' }}{% endblock %}
+
+{% macro why(r) -%}
+<span class="why" title="Position in the keyword (BM25) and meaning (LSA) rankings, combined by Reciprocal Rank Fusion">
+{%- if r.keyword_rank %}keyword #{{ r.keyword_rank }}{% endif %}{% if r.keyword_rank and r.semantic_rank %} · {% endif %}{% if r.semantic_rank %}meaning #{{ r.semantic_rank }}{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro paper_row(r) %}
+<div class="result">
+    <a class="result-title" href="{{ url_for('library.view_paper', paper_id=r.paper.id) }}">{{ r.paper.title }}</a>
+    <div class="meta">
+        <span>{{ (r.paper.authors or 'Unknown authors')[:110] }}{% if r.paper.authors and r.paper.authors|length > 110 %}…{% endif %}</span>
+        {% if r.paper.publication_year %}<span class="dot">{{ r.paper.publication_year }}</span>{% endif %}
+        {% if r.paper.venue %}<span class="dot">{{ r.paper.venue[:50] }}</span>{% endif %}
+    </div>
+    <div class="row small-row">
+        <span class="badge gold" style="text-transform:capitalize">{{ r.paper.item_type }}</span>
+        {% if r.sources %}<span class="badge" title="Sources this record was found in">{{ icon('layers', 'sm') }} Found in: {{ r.sources | join(', ') }}</span>{% endif %}
+        {% if r.duplicates %}<span class="badge" title="Near-duplicate records merged into this one">{{ r.duplicates }} duplicate{{ 's' if r.duplicates > 1 }} merged</span>{% endif %}
+        {% if r.save_count %}<span class="badge">{{ icon('bookmark', 'sm') }} Saved by {{ r.save_count }}</span>{% endif %}
+        {% if r.paper.pagerank and r.paper.pagerank > 1.5 %}<span class="badge" title="Citation PageRank: importance in the citation graph">{{ icon('star', 'sm') }} Influence {{ '%.1f'|format(r.paper.pagerank) }}× avg</span>{% endif %}
+        {{ why(r) }}
+    </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{{ m.page_head('Unified search', 'One search across external scholarly sources, the Chanakya library, members and discussions.', 'Search') }}
+<form class="search-box search-hero" method="get" action="{{ url_for('search.search') }}">
+    <div class="search-line">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search any research topic, paper, person or discussion" aria-label="Search" autofocus>
+        <button class="button large" type="submit">{{ icon('search') }} Search</button>
+    </div>
+    <div class="filters">
+        <select name="mode" title="Search method" aria-label="Search method">
+            {% for key, label in modes.items() %}<option value="{{ key }}" {{ 'selected' if mode == key }}>{{ label }}</option>{% endfor %}
+        </select>
+        <select name="sort" title="Order of external results" aria-label="Sort">
+            {% for s in sorts %}<option value="{{ s }}" {{ 'selected' if sort == s }}>{{ {'relevance': 'Most relevant', 'newest': 'Newest', 'cited': 'Most cited', 'pagerank': 'Most influential (PageRank)'}[s] }}</option>{% endfor %}
+        </select>
+        <select name="topic" aria-label="Topic">
+            <option value="">All topics</option>
+            {% for t in topics %}<option value="{{ t }}" {{ 'selected' if filters.get('topic') == t }}>{{ t }}</option>{% endfor %}
+        </select>
+        <select name="source" aria-label="Source">
+            <option value="">All sources</option>
+            {% for s in sources %}<option value="{{ s }}" {{ 'selected' if filters.get('source') == s }}>{{ s }}</option>{% endfor %}
+        </select>
+        <select name="type" aria-label="Type">
+            <option value="">Papers &amp; articles</option>
+            {% for t in ['paper', 'article', 'link'] %}<option value="{{ t }}" {{ 'selected' if filters.get('item_type') == t }}>{{ t|capitalize }}s only</option>{% endfor %}
+        </select>
+        <input type="text" name="year_from" value="{{ filters.get('year_from', '') }}" placeholder="From year" aria-label="From year" style="max-width:120px">
+        <input type="text" name="year_to" value="{{ filters.get('year_to', '') }}" placeholder="To year" aria-label="To year" style="max-width:120px">
+    </div>
+</form>
+
+{% if not q %}
+<div class="grid-3">
+    <div class="card"><div class="card-title">{{ icon('globe') }} Four panels</div>
+        <p class="muted">Papers and articles from <strong>external sources</strong> (OpenAlex, arXiv, Semantic Scholar, RSS),
+           items in the <strong>Chanakya library</strong>, <strong>members</strong> who work in the area, and related
+           <strong>discussions</strong>.</p></div>
+    <div class="card"><div class="card-title">{{ icon('layers') }} Keywords and meaning</div>
+        <p class="muted"><strong>Keyword</strong> search matches your exact words (BM25). <strong>Meaning</strong> search finds
+           related work even with different words (LSA). <strong>Hybrid</strong> combines both.</p></div>
+    <div class="card"><div class="card-title">{{ icon('check') }} No duplicates</div>
+        <p class="muted">The same paper found in several sources appears once, with all its sources listed.</p></div>
+</div>
+<div class="card">
+    <div class="card-title">{{ icon('bulb') }} Try a search</div>
+    <div class="examples">
+        <a class="example-chip" href="?q=graph+neural+networks+for+molecules">graph neural networks for molecules</a>
+        <a class="example-chip" href="?q=digital+payments+financial+inclusion">digital payments financial inclusion</a>
+        <a class="example-chip" href="?q=privacy+law+india">privacy law india</a>
+        <a class="example-chip" href="?q=crispr+gene+editing">crispr gene editing</a>
+    </div>
+</div>
+{% else %}
+<div class="spread" style="margin-bottom:14px">
+    <p class="muted" style="margin:0">Results for <strong>{{ q }}</strong> · {{ modes[mode] }} · {{ '%.0f'|format(elapsed) }} ms
+       {% if panel %} · <a href="{{ url_for('search.search', **dict(request.args, panel='')) }}">back to all panels</a>{% endif %}</p>
+    <form method="post" action="{{ url_for('search.search_live') }}">
+        {{ m.csrf() }}<input type="hidden" name="q" value="{{ q }}">
+        <button class="button secondary small" type="submit" title="Ask OpenAlex and arXiv right now; new papers are stored and merged">{{ icon('refresh') }} Search OpenAlex &amp; arXiv live</button>
+    </form>
+</div>
+
+{% set titles = {'external': 'External sources', 'library': 'Chanakya library', 'people': 'People', 'posts': 'Discussions'} %}
+{% set icons = {'external': 'globe', 'library': 'library', 'people': 'users', 'posts': 'chat'} %}
+<div class="{{ 'panels' if not panel }}">
+{% for key in (['external', 'library', 'people', 'posts'] if not panel else [panel]) %}
+    {% set p = results[key] %}
+    <section class="card panel">
+        <h2 style="margin-top:0">{{ icon(icons[key]) }} {{ titles[key] }} <span class="badge" style="margin-left:auto">{{ p.total }}{{ '+' if p.capped }}</span></h2>
+        {% for r in p['items'] %}
+            {% if key in ('external', 'library') %}{{ paper_row(r) }}
+            {% elif key == 'people' %}
+                <div class="result person">
+                    {{ m.avatar(r.user) }}
+                    <div>
+                        <a class="result-title" href="{{ url_for('profiles.view_profile', user_id=r.user.id) }}">{{ r.user.name }}</a>
+                        <div class="meta"><span class="role-badge">{{ r.user.role }}</span><span class="dot">{{ r.user.department }}</span></div>
+                        <div class="row small-row">{{ m.tags(r.user.tags) }} {{ why(r) }}</div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="result">
+                    <a class="result-title" href="{{ url_for('posts.view_post', post_id=r.post.id) }}">{{ r.post.title or r.post.content[:70] }}</a>
+                    <div class="meta"><span>by {{ r.post.author.name }}</span><span class="dot">{{ r.post.created_at | timeago }}</span>
+                        <span class="dot">{{ icon('upvote', 'sm') }} {{ r.post.upvote_count }}</span></div>
+                    <div class="row small-row">{{ m.tags(r.post.tags) }} {{ why(r) }}</div>
+                </div>
+            {% endif %}
+        {% else %}
+            <p class="muted">Nothing found{{ ' in the library yet' if key == 'library' }}.</p>
+        {% endfor %}
+        {% if not panel and p.total > p['items']|length %}
+            <a class="button secondary small" style="margin-top:10px" href="{{ url_for('search.search', **dict(request.args, panel=key)) }}">Show more {{ titles[key]|lower }} {{ icon('arrow') }}</a>
+        {% endif %}
+    </section>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

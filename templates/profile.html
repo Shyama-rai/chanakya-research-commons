@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ user.name }}{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+<div>
+    <div class="card">
+        <div class="profile-cover"></div>
+        <div class="profile-body">
+            <div class="spread" style="align-items:flex-end">
+                <div class="profile-head">
+                    {{ m.avatar(user, 'lg') }}
+                    <div style="padding-top:30px">
+                        <h1 style="margin-bottom:2px">{{ user.name }}</h1>
+                        <div class="meta"><span class="badge gold role-badge">{{ user.role }}</span><span>{{ user.department or 'No department' }}</span></div>
+                    </div>
+                </div>
+                <div>
+                    {% if user.id == current_user.id %}
+                        <a class="button secondary" href="{{ url_for('profiles.edit_profile') }}">{{ icon('edit') }} Edit profile</a>
+                    {% else %}
+                        <form class="inline-form" method="post" action="{{ url_for('profiles.toggle_follow_user', user_id=user.id) }}">
+                            {{ m.csrf() }}
+                            <button class="button {{ 'secondary' if is_following }}" type="submit">{{ 'Unfollow' if is_following else 'Follow' }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="stats" style="margin:20px 0 16px">
+            <div class="stat"><strong>{{ stats.followers }}</strong><span>followers</span></div>
+            <div class="stat"><strong>{{ stats.following }}</strong><span>following</span></div>
+            <div class="stat"><strong>{{ stats.posts }}</strong><span>posts</span></div>
+            <div class="stat"><strong>{{ stats.saved }}</strong><span>saved items</span></div>
+        </div>
+
+        {% if user.bio %}<p>{{ user.bio }}</p>{% endif %}
+
+        <h3 style="margin-top:12px">Research interests</h3>
+        <p>{{ user.research_interests or 'Not provided yet.' }}</p>
+        <div>{{ m.tags(user.tags) }}</div>
+
+        {% if user.homepage_url or user.publications_url %}
+        <div class="row" style="margin-top:14px">
+            {% if user.homepage_url %}<a class="button secondary small" href="{{ user.homepage_url }}" target="_blank" rel="noopener noreferrer">{{ icon('link') }} Personal page</a>{% endif %}
+            {% if user.publications_url %}<a class="button secondary small" href="{{ user.publications_url }}" target="_blank" rel="noopener noreferrer">{{ icon('book') }} Publications</a>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="section-title">{{ icon('chat') }}<h2>Recent posts</h2></div>
+    {% for post in posts %}
+        <article class="card item">
+            <h3><a href="{{ url_for('posts.view_post', post_id=post.id) }}">{{ post.title or post.content[:80] }}</a></h3>
+            <div class="meta"><span>{{ post.created_at | timeago }}</span><span class="dot">{{ icon('upvote', 'sm') }} {{ post.upvote_count }}</span></div>
+            <div style="margin-top:6px">{{ m.tags(post.tags) }}</div>
+        </article>
+    {% else %}
+        {{ m.empty('No posts yet.', '', 'chat') }}
+    {% endfor %}
+</div>
+
+<aside>
+    <div class="card">
+        <div class="card-title">{{ icon('hash') }} Followed topics</div>
+        {% for t in followed_topics %}<a class="tag" href="{{ url_for('profiles.topic', name=t.name) }}">#{{ t.name }}</a>{% else %}<p class="muted">None yet.</p>{% endfor %}
+    </div>
+    <div class="card">
+        <div class="card-title">{{ icon('users') }} Followers</div>
+        <ul class="list-plain">
+        {% for u in followers %}<li class="person">{{ m.avatar(u) }}<a class="person-name" href="{{ url_for('profiles.view_profile', user_id=u.id) }}">{{ u.name }}</a></li>{% else %}<li class="muted">None yet.</li>{% endfor %}
+        </ul>
+    </div>
+    <div class="card">
+        <div class="card-title">{{ icon('user') }} Following</div>
+        <ul class="list-plain">
+        {% for u in following_users %}<li class="person">{{ m.avatar(u) }}<a class="person-name" href="{{ url_for('profiles.view_profile', user_id=u.id) }}">{{ u.name }}</a></li>{% else %}<li class="muted">None yet.</li>{% endfor %}
+        </ul>
+    </div>
+</aside>
+</div>
+{% endblock %}

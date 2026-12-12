@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Home{% endblock %}
+{% block container_class %}home{% endblock %}
+
+{% block hero %}
+<section class="hero">
+    <div class="hero-inner">
+        <div>
+            <div class="eyebrow">Explore. Connect. Research.</div>
+            <h1>One place for the university's <em>research conversations</em>.</h1>
+            <p class="lead">Discuss ideas, discover colleagues working on related problems, and build a shared library of the
+                papers and articles your community is reading, with search, recommendations and analytics built in.</p>
+            <div class="hero-actions">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('posts.feed') }}" class="button large">{{ icon('feed') }} Go to your feed</a>
+                    <a href="{{ url_for('assistant.ask') }}" class="button ghost large">{{ icon('assistant') }} Ask the research assistant</a>
+                {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="button large">Join the Commons {{ icon('arrow') }}</a>
+                    <a href="{{ url_for('auth.login') }}" class="button ghost large">{{ icon('login') }} Log in</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="hero-panel" aria-label="Platform at a glance">
+            <h3>The Commons today</h3>
+            <div class="hero-stats">
+                <div class="hero-stat"><strong>{{ '{:,}'.format(stats.members) }}</strong><span>members</span></div>
+                <div class="hero-stat"><strong>{{ '{:,}'.format(stats.papers) }}</strong><span>papers indexed</span></div>
+                <div class="hero-stat"><strong>{{ '{:,}'.format(stats.posts) }}</strong><span>discussions</span></div>
+                <div class="hero-stat"><strong>{{ '{:,}'.format(stats.library) }}</strong><span>items in the Chanakya Library</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top:20px">
+    <div class="section-head">
+        <div class="eyebrow">What you can do</div>
+        <h2>Research, together</h2>
+        <p>Nine connected capabilities: four that collect knowledge from members and open scholarly sources, and five that
+           turn it into answers.</p>
+    </div>
+    <div class="grid-3">
+        <a class="feature" href="{{ url_for('search.search') }}">
+            <div class="feature-icon">{{ icon('search') }}</div>
+            <div class="tagline">Unified search</div>
+            <h3>Search everything at once</h3>
+            <p>One query returns external papers, the Chanakya library, members who work in the area and related
+               discussions, by keywords and by meaning.</p>
+        </a>
+        <a class="feature" href="{{ url_for('assistant.ask') }}">
+            <div class="feature-icon">{{ icon('assistant') }}</div>
+            <div class="tagline">Research assistant</div>
+            <h3>Answers with citations</h3>
+            <p>Ask in plain language. Answers are built from passages of stored papers, each cited and shown so you can
+               check it.</p>
+        </a>
+        <a class="feature" href="{{ url_for('recommend.for_you') }}">
+            <div class="feature-icon">{{ icon('sparkles') }}</div>
+            <div class="tagline">Recommendations</div>
+            <h3>Papers and people for you</h3>
+            <p>Suggestions from your interests and saved papers, colleagues to connect with, and "members who saved this
+               also saved".</p>
+        </a>
+        <a class="feature" href="{{ url_for('posts.list_posts') }}">
+            <div class="feature-icon">{{ icon('chat') }}</div>
+            <div class="tagline">Discussions</div>
+            <h3>Posts, comments and replies</h3>
+            <p>Share ideas with tags, attach papers from your library, reply in threads and upvote what helps.</p>
+        </a>
+        <a class="feature" href="{{ url_for('library.university_library') }}">
+            <div class="feature-icon">{{ icon('library') }}</div>
+            <div class="tagline">Chanakya Library</div>
+            <h3>A shared university library</h3>
+            <p>Save papers by DOI, arXiv ID or link, organise collections with private notes, and see what colleagues
+               found useful.</p>
+        </a>
+        <a class="feature" href="{{ url_for('trends.overview') }}">
+            <div class="feature-icon">{{ icon('trend') }}</div>
+            <div class="tagline">Trends &amp; analytics</div>
+            <h3>What the university is working on</h3>
+            <p>Trending topics, alerts when a topic suddenly spikes, and an institutional dashboard for research by
+               department.</p>
+        </a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="grid-4">
+        <div class="stat"><span class="eyebrow">Sources</span><strong>OpenAlex · arXiv</strong><span>plus Semantic Scholar and curated RSS feeds</span></div>
+        <div class="stat"><span class="eyebrow">Search</span><strong>Hybrid</strong><span>BM25 keywords fused with LSA meaning</span></div>
+        <div class="stat"><span class="eyebrow">Quality</span><strong>Deduplicated</strong><span>near-duplicates and author variants merged</span></div>
+        <div class="stat"><span class="eyebrow">Evaluated</span><strong>Every feature</strong><span>measured against baselines</span></div>
+    </div>
+</section>
+
+<div class="cta-band">
+    <div class="cta-inner">
+        <div>
+            <h2>{{ 'Pick up where you left off' if current_user.is_authenticated else 'Bring your research to the Commons' }}</h2>
+            <p>{{ 'See what is trending in your topics and what colleagues are reading this week.' if current_user.is_authenticated
+                 else 'Create an account with your department and interests, and get relevant papers and people from day one.' }}</p>
+        </div>
+        {% if current_user.is_authenticated %}
+            <a class="button large" href="{{ url_for('trends.overview') }}">{{ icon('trend') }} View trends</a>
+        {% else %}
+            <a class="button large" href="{{ url_for('auth.register') }}">Create your account {{ icon('arrow') }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

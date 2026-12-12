@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Edit profile{% endblock %}
+{% block container_class %}narrow{% endblock %}
+
+{% block content %}
+{{ m.page_head('Edit profile', 'Your department, interests and tags drive your feed, recommendations and how colleagues find you.', 'Account') }}
+<div class="card">
+    <form method="post">
+        {{ m.csrf() }}
+        <div class="form-grid">
+            <div>
+                <label for="name">Full name</label>
+                <input id="name" type="text" name="name" required maxlength="100" value="{{ request.form.get('name', user.name) }}">
+            </div>
+            <div>
+                <label for="department">Department</label>
+                <select id="department" name="department" required>
+                    {% set dep = request.form.get('department', user.department) %}
+                    {% for d in departments %}<option value="{{ d }}" {{ 'selected' if dep == d }}>{{ d }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <label for="bio">Short bio</label>
+        <textarea id="bio" name="bio" maxlength="2000">{{ request.form.get('bio', user.bio or '') }}</textarea>
+
+        <label for="research_interests">Research interests (free text)</label>
+        <textarea id="research_interests" name="research_interests" maxlength="2000">{{ request.form.get('research_interests', user.research_interests or '') }}</textarea>
+
+        <label for="interest_tags">Interest tags</label>
+        <input id="interest_tags" type="text" name="interest_tags" value="{{ tags_text }}" placeholder="machine learning, nlp, data mining">
+        <div class="hint">Comma-separated, up to 10.</div>
+
+        <div class="form-grid">
+            <div>
+                <label for="homepage_url">Personal page link</label>
+                <input id="homepage_url" type="url" name="homepage_url" value="{{ request.form.get('homepage_url', user.homepage_url or '') }}" placeholder="https://...">
+            </div>
+            <div>
+                <label for="publications_url">Publications link (Scholar, ORCID, DBLP…)</label>
+                <input id="publications_url" type="url" name="publications_url" value="{{ request.form.get('publications_url', user.publications_url or '') }}" placeholder="https://...">
+            </div>
+        </div>
+
+        <details style="margin-top:18px">
+            <summary>Change password</summary>
+            <div class="form-grid">
+                <div>
+                    <label for="current_password">Current password</label>
+                    <input id="current_password" type="password" name="current_password" autocomplete="current-password">
+                </div>
+                <div>
+                    <label for="new_password">New password</label>
+                    <input id="new_password" type="password" name="new_password" minlength="8" autocomplete="new-password">
+                </div>
+            </div>
+        </details>
+
+        <div class="form-actions">
+            <button class="button" type="submit">{{ icon('check') }} Save changes</button>
+            <a class="button secondary" href="{{ url_for('profiles.view_profile', user_id=user.id) }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

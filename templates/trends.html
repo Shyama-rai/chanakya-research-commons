@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Trends{% endblock %}
+
+{% block content %}
+<div class="dash-head">
+    <div class="spread" style="align-items:flex-end">
+        <div>
+            <div class="eyebrow">Trends &amp; monitoring</div>
+            <h1>What's trending in research</h1>
+            <p class="lead">Views, saves, searches, posts, comments, upvotes and topic follows up to
+                {{ data.as_of.strftime('%d %b %Y') }}, attributed to the topics they are about. Each member counts at most
+                3 times per topic per day, and accounts flagged as spam are left out, so no single account can create a trend.</p>
+        </div>
+        <nav class="seg" aria-label="Time window">
+            {% for w in windows %}<a class="{{ 'on' if w == window }}" href="{{ url_for('trends.overview', window=w) }}">{{ w }} days</a>{% endfor %}
+        </nav>
+    </div>
+</div>
+
+{% for a in alerts %}
+<div class="alert-box"><span class="icon">{{ icon('alert') }} Spike alert</span><span>
+    <a href="{{ url_for('trends.topic', name=a.topic) }}"><strong>#{{ a.topic }}</strong></a>:
+    {{ a.count }} activity units between {{ a.window_start.strftime('%d %b') }} and {{ a.window_end.strftime('%d %b') }},
+    where about {{ '%.0f'|format(a.baseline) }} would be usual for that period.</span></div>
+{% endfor %}
+
+<div class="kpis">
+    <div class="kpi"><div class="kpi-icon">{{ icon('trend') }}</div><div class="value">{{ data.trending|length }}</div><div class="label">Topics growing unusually fast</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('pulse') }}</div><div class="value">{{ '{:,}'.format(data.active|sum(attribute='recent')) }}</div><div class="label">Activity units in the top topics, last {{ window }} days</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('search') }}</div><div class="value">{{ '{:,}'.format(searches.total) }}</div><div class="label">Searches in the window</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('alert') }}</div><div class="value">{{ history|length }}</div><div class="label">Spike alerts detected</div></div>
+</div>
+
+<div class="grid-2">
+<div>
+    <section class="card">
+        <div class="card-title">{{ icon('trend') }} Trending topics</div>
+        <p class="muted">Ranked by growth over the previous four {{ window }}-day windows, relative to normal variation.</p>
+        {% if data.trending %}
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th>#</th><th>Topic</th><th class="num">Last {{ window }} days</th><th class="num">Usual</th>
+                <th class="num">Change</th><th class="num">Members</th><th>12 weeks</th></tr></thead>
+            <tbody>
+            {% for r in data.trending %}
+            <tr>
+                <td><span class="rank">{{ loop.index }}</span></td>
+                <td><a class="result-title" href="{{ url_for('trends.topic', name=r.topic) }}">#{{ r.topic }}</a></td>
+                <td class="num">{{ r.recent }}</td>
+                <td class="num">{{ '%.0f'|format(r.baseline) }}</td>
+                <td class="num">{% if r.growth is none %}<span class="badge gold">new</span>{% elif r.growth >= 0 %}<span class="growth-up">+{{ r.growth }}%</span>{% else %}<span class="growth-down">{{ r.growth }}%</span>{% endif %}</td>
+                <td class="num">{{ r.members }}</td>
+                <td><span class="chart" data-chart="spark" data-src="spark-{{ loop.index }}"></span>
+                    <script type="application/json" id="spark-{{ loop.index }}">{{ r.weekly|tojson }}</script></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}
+        <div class="empty">{{ icon('trend') }}<strong>No topic is growing unusually fast</strong><span>Try a longer window.</span></div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="card-title">{{ icon('chart') }} Weekly activity of the leading topics</div>
+        <div class="chart" data-chart="line" data-src="trend-chart"></div>
+        <script type="application/json" id="trend-chart">{{ chart|tojson }}</script>
+    </section>
+</div>
+
+<aside>
+    <section class="card">
+        <div class="card-title">{{ icon('pulse') }} Most active topics</div>
+        <div class="chart" data-chart="bars" data-src="active-bars"></div>
+        <script type="application/json" id="active-bars">{{ active_bars|tojson }}</script>
+    </section>
+    <section class="card">
+        <div class="card-title">{{ icon('search') }} Trending searches</div>
+        <p class="faint">{{ searches.total }} searches in the last {{ window }} days, summarised in one pass with
+            Space-Saving and a Count-Min Sketch (fixed memory).</p>
+        <ol class="list-plain">
+        {% for s in searches.top %}
+            <li class="spread"><a href="{{ url_for('search.search', q=s.query) }}"><span class="rank" style="width:22px;height:22px;font-size:11px;margin-right:6px">{{ loop.index }}</span>{{ s.query }}</a>
+                <span class="badge">~{{ s.count }}</span></li>
+        {% else %}<li class="muted">No searches in this window.</li>{% endfor %}
+        </ol>
+    </section>
+    <section class="card dark">
+        <div class="card-title" style="color:#fff">{{ icon('alert') }} Recent spike alerts</div>
+        <ul class="list-plain">
+        {% for a in history %}
+            <li style="border-color:rgba(255,255,255,.1)"><a style="color:var(--gold-400);font-weight:600" href="{{ url_for('trends.topic', name=a.topic) }}">#{{ a.topic }}</a>
+                <div style="color:#AFBBD3;font-size:13px">{{ a.window_start.strftime('%d %b') }}–{{ a.window_end.strftime('%d %b %Y') }} ·
+                    {{ a.count }} vs usual {{ '%.0f'|format(a.baseline) }}</div></li>
+        {% else %}<li style="color:#AFBBD3">No spikes detected yet.</li>{% endfor %}
+        </ul>
+    </section>
+</aside>
+</div>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% from "_icons.html" import icon %}
+<nav class="admin-nav" aria-label="Admin sections">
+    <strong>Admin:</strong>
+    <a href="{{ url_for('admin.analytics_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.analytics_dashboard' }}">{{ icon('chart') }} Analytics dashboard</a>
+    <a href="{{ url_for('admin.monitoring') }}" class="{{ 'active' if request.endpoint == 'admin.monitoring' }}">{{ icon('shield') }} Monitoring &amp; flags{% if open_flag_count %} <span class="nav-count">{{ open_flag_count }}</span>{% endif %}</a>
+    <a href="{{ url_for('trends.overview') }}">{{ icon('trend') }} Trends (member view)</a>
+</nav>

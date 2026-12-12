@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block container_class %}narrow{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:48px 24px">
+    <div class="eyebrow" style="justify-content:center">Error {{ code }}</div>
+    <h1 style="font-size:40px">{{ {403: 'Access restricted', 404: 'Page not found', 500: 'Something went wrong'}.get(code, 'Error') }}</h1>
+    <p class="muted" style="font-size:16px">{{ message }}</p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+        <a class="button" href="{{ url_for('main.home') }}">{{ icon('home') }} Back to home</a>
+        {% if current_user.is_authenticated %}<a class="button secondary" href="{{ url_for('search.search') }}">{{ icon('search') }} Search</a>{% endif %}
+    </div>
+</div>
+{% endblock %}

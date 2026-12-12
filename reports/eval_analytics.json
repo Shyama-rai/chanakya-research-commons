@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-12-06T12:02:21",
+  "reconciliation": [
+    {
+      "check": "activity events (with a member)",
+      "app_database": 22193,
+      "warehouse": 22193,
+      "match": "yes"
+    },
+    {
+      "check": "save events",
+      "app_database": 2075,
+      "warehouse": 2075,
+      "match": "yes"
+    },
+    {
+      "check": "saved items",
+      "app_database": 2014,
+      "warehouse": 2014,
+      "match": "yes"
+    },
+    {
+      "check": "members",
+      "app_database": 76,
+      "warehouse": 76,
+      "match": "yes"
+    },
+    {
+      "check": "canonical papers",
+      "app_database": 1876,
+      "warehouse": 1876,
+      "match": "yes"
+    },
+    {
+      "check": "follows between different members",
+      "app_database": 732,
+      "warehouse": 732,
+      "match": "yes"
+    },
+    {
+      "check": "upvotes on others' posts/comments",
+      "app_database": 2964,
+      "warehouse": 2964,
+      "match": "yes"
+    },
+    {
+      "check": "events per department (sum)",
+      "app_database": 22193,
+      "warehouse": 22193,
+      "match": "yes"
+    }
+  ],
+  "speed": [
+    {
+      "query": "weekly events by type and department",
+      "sqlite_ms": 27.77,
+      "duckdb_parquet_ms": 13.63
+    },
+    {
+      "query": "department x department interactions",
+      "sqlite_ms": 3.25,
+      "duckdb_parquet_ms": 6.82
+    },
+    {
+      "query": "most saved papers (distinct members)",
+      "sqlite_ms": 0.71,
+      "duckdb_parquet_ms": 3.15
+    }
+  ],
+  "page_ms": {
+    "university": 145,
+    "department": 122,
+    "topic": 137,
+    "member": 97
+  },
+  "clustering": [
+    {
+      "representation": "paper content (LSA)",
+      "linkage": "single",
+      "ARI": 0.023851280252542968,
+      "purity": 0.4583333333333333,
+      "cophenetic": 0.6842794761875783
+    },
+    {
+      "representation": "paper content (LSA)",
+      "linkage": "complete",
+      "ARI": 0.18734593262119967,
+      "purity": 0.5416666666666666,
+      "cophenetic": 0.6738628184060768
+    },
+    {
+      "representation": "paper content (LSA)",
+      "linkage": "average",
+      "ARI": 0.18888224745965332,
+      "purity": 0.5416666666666666,
+      "cophenetic": 0.7964857030314939
+    },
+    {
+      "representation": "paper content (LSA)",
+      "linkage": "ward (app)",
+      "ARI": 0.29636711281070743,
+      "purity": 0.6666666666666666,
+      "cophenetic": 0.6314683755939947
+    },
+    {
+      "representation": "member co-activity",
+      "linkage": "ward",
+      "ARI": 0.8880233690360273,
+      "purity": 0.9583333333333334,
+      "cophenetic": 0.9057250276920314
+    },
+    {
+      "representation": "random grouping (200 runs)",
+      "linkage": "-",
+      "ARI": -8.928571428571286e-05,
+      "purity": 0.4185416666666667,
+      "cophenetic": "-"
+    }
+  ],
+  "groups": [
+    [
+      "computer-vision",
+      "machine-learning",
+      "natural-language-processing",
+      "robotics"
+    ],
+    [
+      "data-mining",
+      "drug-discovery",
+      "econometrics",
+      "recommender-systems"
+    ],
+    [
+      "cybersecurity",
+      "internet-of-things",
+      "wireless-communication"
+    ],
+    [
+      "renewable-energy",
+      "vlsi-design"
+    ],
+    [
+      "bioinformatics",
+      "crispr"
+    ],
+    [
+      "ai-regulation",
+      "data-privacy-law",
+      "intellectual-property"
+    ],
+    [
+      "behavioral-economics",
+      "development-economics",
+      "fintech"
+    ],
+    [
+      "additive-manufacturing",
+      "organizational-behavior",
+      "supply-chain"
+    ]
+  ]
+}

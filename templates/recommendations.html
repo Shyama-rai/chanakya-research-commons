@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}For you{% endblock %}
+
+{% block content %}
+{{ m.page_head('Recommended for you', 'Papers, colleagues and discussions chosen from your interests, your saved papers and what members with similar interests read. Each suggestion says why.', 'For you') }}
+{% if cold_start %}
+<div class="flash info">{{ icon('bulb') }}<span>You have not saved anything yet, so these suggestions use the interests in
+    <a href="{{ url_for('profiles.edit_profile') }}">your profile</a> and what is popular in those topics.
+    They become more personal as you save papers.</span></div>
+{% endif %}
+
+<div class="grid-2">
+<div>
+    <div class="section-title" style="margin-top:0">{{ icon('file') }}<h2>Papers you may want to read</h2></div>
+    {% for r in papers %}
+    <article class="card item">
+        <div class="reason">{{ r.reason }}</div>
+        <h3><a href="{{ url_for('library.view_paper', paper_id=r.paper.id) }}">{{ r.paper.title }}</a></h3>
+        <div class="meta"><span>{{ (r.paper.authors or '')[:120] }}</span>{% if r.paper.publication_year %}<span class="dot">{{ r.paper.publication_year }}</span>{% endif %}</div>
+        <form class="inline-form" method="post" action="{{ url_for('library.save_paper', paper_id=r.paper.id) }}">
+            {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="button small" type="submit" style="margin-top:10px">{{ icon('bookmark') }} Save</button>
+        </form>
+    </article>
+    {% else %}
+    {{ m.empty('No recommendations yet', 'Add research interests to your profile or save a few papers.', 'sparkles') }}
+    {% endfor %}
+</div>
+
+<aside>
+    <div class="card accent">
+        <div class="card-title">{{ icon('users') }} People to connect with</div>
+        <ul class="list-plain">
+        {% for r in people %}
+            <li>
+                <div class="spread" style="align-items:flex-start">
+                    <div class="person">{{ m.avatar(r.user) }}<div>
+                        <a class="person-name" href="{{ url_for('profiles.view_profile', user_id=r.user.id) }}">{{ r.user.name }}</a>
+                        <div class="faint">{{ r.user.department }}</div></div></div>
+                    <form class="inline-form" method="post" action="{{ url_for('profiles.toggle_follow_user', user_id=r.user.id) }}">
+                        {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button class="button small" type="submit">Follow</button>
+                    </form>
+                </div>
+                <div class="reason" style="margin:6px 0 0">{{ r.reason }}</div>
+            </li>
+        {% else %}<li class="muted">No suggestions yet.</li>{% endfor %}
+        </ul>
+    </div>
+    <div class="card">
+        <div class="card-title">{{ icon('chat') }} Discussions you may like</div>
+        <ul class="list-plain">
+        {% for p in posts %}
+            <li><a href="{{ url_for('posts.view_post', post_id=p.id) }}">{{ p.title or p.content[:60] }}</a>
+                <div class="faint">by {{ p.author.name }} · {{ p.created_at | timeago }}</div></li>
+        {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
+        </ul>
+    </div>
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-06T12:00:16",
+  "queries": {
+    "topic": 120,
+    "typo": 40,
+    "content": 100
+  },
+  "results": {
+    "baseline_like": {
+      "topic_P@10": 0.2983333333333333,
+      "topic_NDCG@10": 0.34358987637381516,
+      "topic_MRR": 0.5610576923076923,
+      "typo_Hit@1": 0.125,
+      "typo_Hit@10": 0.125,
+      "typo_MRR": 0.125,
+      "content_Hit@10": 0.0,
+      "content_MRR": 0.0,
+      "ms_per_query": 13.8
+    },
+    "keyword": {
+      "topic_P@10": 0.6483333333333333,
+      "topic_NDCG@10": 0.6716086739518183,
+      "topic_MRR": 0.8267045093414956,
+      "typo_Hit@1": 0.95,
+      "typo_Hit@10": 0.975,
+      "typo_MRR": 0.9545634920634921,
+      "content_Hit@10": 1.0,
+      "content_MRR": 0.9825,
+      "ms_per_query": 3.0
+    },
+    "semantic": {
+      "topic_P@10": 0.7133333333333333,
+      "topic_NDCG@10": 0.7282022326453111,
+      "topic_MRR": 0.840113425925926,
+      "typo_Hit@1": 0.475,
+      "typo_Hit@10": 0.95,
+      "typo_MRR": 0.6335648148148147,
+      "content_Hit@10": 0.71,
+      "content_MRR": 0.4579917515737237,
+      "ms_per_query": 24.1
+    },
+    "hybrid": {
+      "topic_P@10": 0.7116666666666667,
+      "topic_NDCG@10": 0.7260441089343888,
+      "topic_MRR": 0.8408291756136583,
+      "typo_Hit@1": 0.9,
+      "typo_Hit@10": 0.975,
+      "typo_MRR": 0.9244791666666666,
+      "content_Hit@10": 1.0,
+      "content_MRR": 0.7885396825396824,
+      "ms_per_query": 26.1
+    },
+    "hybrid+pagerank": {
+      "topic_P@10": 0.7083333333333334,
+      "topic_NDCG@10": 0.72354003684572,
+      "topic_MRR": 0.8376711068305895,
+      "typo_Hit@1": 0.85,
+      "typo_Hit@10": 0.975,
+      "typo_MRR": 0.9064705882352941,
+      "content_Hit@10": 1.0,
+      "content_MRR": 0.781484126984127,
+      "ms_per_query": 26.6
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-06T12:00:56",
+  "all_features": [
+    {
+      "detector": "baseline_volume",
+      "precision": 0.167,
+      "recall": 0.167,
+      "f1": 0.167,
+      "tp": 1,
+      "predicted": 6,
+      "truth": 6,
+      "avg_precision": 0.216,
+      "promo_spam": "0/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "0/2"
+    },
+    {
+      "detector": "content_rule",
+      "precision": 1.0,
+      "recall": 0.833,
+      "f1": 0.909,
+      "tp": 5,
+      "predicted": 5,
+      "truth": 6,
+      "avg_precision": 0.847,
+      "promo_spam": "3/3",
+      "scraper_bot": "0/1",
+      "subtle_spam": "2/2"
+    },
+    {
+      "detector": "robust_z",
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75,
+      "tp": 6,
+      "predicted": 10,
+      "truth": 6,
+      "avg_precision": 1.0,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    },
+    {
+      "detector": "isolation_forest",
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.857,
+      "tp": 6,
+      "predicted": 8,
+      "truth": 6,
+      "avg_precision": 1.0,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    },
+    {
+      "detector": "app",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 6,
+      "predicted": 6,
+      "truth": 6,
+      "avg_precision": 1.0,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    }
+  ],
+  "behaviour_only": [
+    {
+      "detector": "baseline_volume (behaviour only)",
+      "precision": 0.167,
+      "recall": 0.167,
+      "f1": 0.167,
+      "tp": 1,
+      "predicted": 6,
+      "truth": 6,
+      "avg_precision": 0.216,
+      "promo_spam": "0/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "0/2"
+    },
+    {
+      "detector": "robust_z (behaviour only)",
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75,
+      "tp": 6,
+      "predicted": 10,
+      "truth": 6,
+      "avg_precision": 1.0,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    },
+    {
+      "detector": "isolation_forest (behaviour only)",
+      "precision": 0.545,
+      "recall": 1.0,
+      "f1": 0.706,
+      "tp": 6,
+      "predicted": 11,
+      "truth": 6,
+      "avg_precision": 0.976,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    },
+    {
+      "detector": "app (behaviour only)",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 6,
+      "predicted": 6,
+      "truth": 6,
+      "avg_precision": 1.0,
+      "promo_spam": "3/3",
+      "scraper_bot": "1/1",
+      "subtle_spam": "2/2"
+    }
+  ],
+  "false_positives": [],
+  "hard_false_positives": [],
+  "examples": [
+    {
+      "member": "Sanjana Varghese",
+      "truth": "scraper_bot",
+      "reasons": "100% of activity between 00:00 and 05:00 (26.3 spreads above typical members); 841 actions within one hour (16.2 spreads above typical members)"
+    },
+    {
+      "member": "Sunil Murthy",
+      "truth": "subtle_spam",
+      "reasons": "15 of 15 posts/comments contain external links (2 domains); advertising language in 60% of texts; near-identical text in 80% of texts; 15 posts/comments but onl"
+    },
+    {
+      "member": "Quick Thesis Help 3",
+      "truth": "promo_spam",
+      "reasons": "43 of 43 posts/comments contain external links (4 domains); advertising language in 100% of texts; near-identical text in 98% of texts; 43 posts/comments but on"
+    },
+    {
+      "member": "Assignment Experts India 2",
+      "truth": "promo_spam",
+      "reasons": "43 of 43 posts/comments contain external links (5 domains); advertising language in 100% of texts; near-identical text in 100% of texts; 43 posts/comments but o"
+    },
+    {
+      "member": "Uday Fernandes",
+      "truth": "subtle_spam",
+      "reasons": "16 of 16 posts/comments contain external links (4 domains); advertising language in 69% of texts; near-identical text in 100% of texts; 16 posts/comments but on"
+    },
+    {
+      "member": "Scopus Guaranteed 1",
+      "truth": "promo_spam",
+      "reasons": "53 of 53 posts/comments contain external links (5 domains); advertising language in 100% of texts; near-identical text in 100% of texts; 53 posts/comments but o"
+    }
+  ]
+}

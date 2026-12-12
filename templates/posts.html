@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Discussions{% endblock %}
+
+{% block content %}
+{% call m.page_head('Discussions' ~ (' tagged #' ~ tag if tag else ''), 'Research questions, ideas and reading notes shared by members across all departments.', 'Community') %}
+    <a class="button" href="{{ url_for('posts.new_post') }}">{{ icon('plus') }} New post</a>
+{% endcall %}
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search posts" aria-label="Search posts">
+    <input type="text" name="tag" value="{{ tag }}" placeholder="Tag, e.g. fintech" aria-label="Tag">
+    <select name="sort" aria-label="Sort">
+        <option value="new" {{ 'selected' if sort == 'new' }}>Newest</option>
+        <option value="top" {{ 'selected' if sort == 'top' }}>Most upvoted</option>
+    </select>
+    <button class="button navy" type="submit">{{ icon('filter') }} Apply</button>
+</form>
+<p class="muted">{{ '{:,}'.format(pagination.total) }} discussion{{ '' if pagination.total == 1 else 's' }}</p>
+
+{% for post in pagination.items %}
+    {{ m.post_card(post, upvoted, comment_counts.get(post.id, 0)) }}
+{% else %}
+    {% call m.empty('No posts found.', 'Try another search or tag, or start the conversation yourself.', 'chat') %}
+        <a class="button small" href="{{ url_for('posts.new_post') }}">{{ icon('plus') }} New post</a>
+    {% endcall %}
+{% endfor %}
+{{ m.pagination(pagination, 'posts.list_posts') }}
+{% endblock %}

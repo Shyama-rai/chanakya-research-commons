@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Research assistant{% endblock %}
+
+{% block content %}
+<div class="dash-head">
+    <div class="eyebrow">Research assistant</div>
+    <h1>Ask the research library</h1>
+    <p class="lead">Answers are put together only from sentences in papers and articles stored on the platform, with a
+        numbered citation after each one and the passages shown so you can check them. If the library does not contain
+        enough material, the assistant says so instead of guessing.</p>
+</div>
+
+<div class="grid-2">
+<div>
+    <form class="ask-box" method="post">
+        {{ m.csrf() }}
+        <label for="q" style="margin-top:0">Your question</label>
+        <textarea id="q" name="q" rows="2" maxlength="500" placeholder="e.g. How can UPI improve financial inclusion in rural India?" required>{{ question }}</textarea>
+        <div class="spread" style="margin-top:12px">
+            <div class="row">
+                <label for="scope" class="muted" style="margin:0;font-weight:500">Search in</label>
+                <select id="scope" name="scope" style="width:auto;min-width:260px">
+                    {% for key, label in scopes.items() %}<option value="{{ key }}" {{ 'selected' if scope == key }}>{{ label }}{{ ' (' ~ saved_count ~ ' saved)' if key == 'mine' }}</option>{% endfor %}
+                </select>
+            </div>
+            <button class="button large" type="submit">{{ icon('assistant') }} Ask</button>
+        </div>
+        {% if not answer %}
+        <div class="examples" aria-label="Example questions">
+            {% for e in examples %}<button type="button" class="example-chip" onclick="document.getElementById('q').value=this.textContent;document.getElementById('q').focus();">{{ e }}</button>{% endfor %}
+        </div>
+        {% endif %}
+    </form>
+
+    {% if answer %}
+    <section class="card accent" style="margin-top:18px">
+        <div class="spread" style="margin-bottom:10px">
+            <div class="card-title" style="margin:0">{{ icon('bulb') }} Answer</div>
+            <div class="row">
+                <span class="mode-pill {{ 'none' if answer.mode == 'none' }}">{{ icon('check' if answer.mode != 'none' else 'alert', 'sm') }}
+                    {{ 'Extractive · quoted from sources' if answer.mode == 'extractive' else ('Local language model · checked against sources' if answer.mode == 'llm' else 'Not enough evidence') }}</span>
+                <span class="faint">{{ answer.seconds }} s</span>
+            </div>
+        </div>
+        {% if answer.note and answer.mode != 'none' %}<div class="flash info">{{ icon('bulb') }}<span>{{ answer.note }}</span></div>{% endif %}
+        <div class="answer">{{ render_answer(answer.text) }}</div>
+        {% if answer.mode == 'none' %}<p class="faint">({{ answer.note }})</p>{% endif %}
+    </section>
+
+    {% if answer.passages %}
+    <section class="card">
+        <div class="card-title">{{ icon('quote') }} Sources and supporting passages</div>
+        <p class="muted">Highlighted words also appear in your question. Grey text is the surrounding context from the same abstract.</p>
+        {% for pid, n in answer.citations.items() %}
+            {% set paper = answer.papers[pid] %}
+            <div class="passage" id="source-{{ n }}">
+                <div><span class="src-num">{{ n }}</span><a class="result-title" href="{{ url_for('library.view_paper', paper_id=pid) }}">{{ paper.title }}</a></div>
+                <div class="meta" style="margin-top:4px"><span>{{ (paper.authors or 'Unknown authors')[:120] }}</span>
+                    {% if paper.publication_year %}<span class="dot">{{ paper.publication_year }}</span>{% endif %}
+                    {% if paper.venue %}<span class="dot">{{ paper.venue[:60] }}</span>{% endif %}</div>
+                {% for p in answer.passages if p.paper_id == pid %}
+                    <p class="quote">{% if p.before %}<span class="context">… {{ p.before[-160:] }} </span>{% endif %}{{ highlight(p.text, answer.question) }}{% if p.after %}<span class="context"> {{ p.after[:160] }} …</span>{% endif %}</p>
+                    <div class="row" style="gap:6px"><span class="badge">relevance {{ '%.2f'|format(p.score) }}</span>
+                        <span class="badge gold">covers {{ '%.0f'|format(100 * p.coverage) }}% of the question</span></div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if answer.other_papers %}
+    <section class="card">
+        <div class="card-title">{{ icon('file') }} {{ 'Other retrieved papers' if answer.passages else 'Papers that may still be related' }}</div>
+        <ul class="list-plain">
+        {% for p in answer.other_papers %}
+            <li><a href="{{ url_for('library.view_paper', paper_id=p.id) }}">{{ p.title }}</a>
+                <span class="faint">{% if p.publication_year %}· {{ p.publication_year }}{% endif %}</span></li>
+        {% endfor %}
+        </ul>
+        <a class="button secondary small" style="margin-top:10px" href="{{ url_for('search.search', q=answer.question) }}">{{ icon('search') }} Search all four panels for this question</a>
+    </section>
+    {% endif %}
+    {% endif %}
+</div>
+
+<aside>
+    <div class="card dark">
+        <div class="card-title" style="color:#fff">{{ icon('shield') }} How answers stay grounded</div>
+        <ul class="list-plain" style="color:#C9D3E6">
+            <li style="border-color:rgba(255,255,255,.1)"><strong style="color:var(--gold-400)">1. Retrieve</strong><br>Hybrid search finds the most relevant papers.</li>
+            <li style="border-color:rgba(255,255,255,.1)"><strong style="color:var(--gold-400)">2. Select</strong><br>The best sentences are chosen, without repeats.</li>
+            <li style="border-color:rgba(255,255,255,.1)"><strong style="color:var(--gold-400)">3. Cite</strong><br>Each statement is quoted with its source number.</li>
+            <li style="border-color:rgba(255,255,255,.1)"><strong style="color:var(--gold-400)">4. Abstain</strong><br>Too little evidence means no answer, not a guess.</li>
+        </ul>
+    </div>
+    {% if history %}
+    <div class="card">
+        <div class="card-title">{{ icon('calendar') }} Your recent questions</div>
+        <ul class="list-plain">
+        {% for h in history %}
+            <li>
+                <form class="inline-form" method="post">{{ m.csrf() }}<input type="hidden" name="q" value="{{ h.question }}"><input type="hidden" name="scope" value="{{ scope }}">
+                    <button class="link-button" style="color:var(--navy-600);font-size:14px;text-align:left;padding:0" type="submit">{{ h.question }}</button></form>
+                <div class="faint">{{ h.created_at | timeago }} · {{ (h.citations or [])|length }} source{{ 's' if (h.citations or [])|length != 1 }}</div>
+            </li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}New post{% endblock %}
+{% block container_class %}narrow{% endblock %}
+
+{% block content %}
+{{ m.page_head('Start a discussion', 'Ask a research question, share a reading note or invite collaborators. Tags help others find it and power trends.', 'New post') }}
+<div class="card">
+    <form method="post" action="{{ url_for('posts.new_post') }}">
+        {{ m.csrf() }}
+        <label for="title">Title</label>
+        <input id="title" type="text" name="title" required maxlength="200" value="{{ form.get('title', '') }}">
+
+        <label for="content">What would you like to discuss?</label>
+        <textarea id="content" name="content" required style="min-height:170px">{{ form.get('content', '') }}</textarea>
+
+        <label for="tags">Tags</label>
+        <input id="tags" type="text" name="tags" value="{{ form.get('tags', '') }}" placeholder="graph neural networks, drug discovery">
+        <div class="hint">Comma-separated, up to 10.</div>
+
+        <label>Attach papers from your library</label>
+        {% if my_saved %}
+        <div class="checkbox-list">
+            {% for p in my_saved %}
+            <label><input type="checkbox" name="paper_ids" value="{{ p.id }}" {{ 'checked' if p.id in selected }}> {{ p.title }}</label>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="hint">Your library is empty. <a href="{{ url_for('library.add_item') }}">Add a paper</a> first to attach it.</p>
+        {% endif %}
+
+        <label for="links">Attach links</label>
+        <textarea id="links" name="links" style="min-height:64px" placeholder="One per line. Optional label: Dataset | https://example.org/data">{{ form.get('links', '') }}</textarea>
+
+        <div class="form-actions"><button class="button" type="submit">{{ icon('check') }} Publish</button>
+            <a class="button secondary" href="{{ url_for('posts.list_posts') }}">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

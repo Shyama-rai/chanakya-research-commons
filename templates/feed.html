@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Your feed{% endblock %}
+
+{% block content %}
+{% call m.page_head('Your research feed', 'Built from people you follow, topics you follow, your research interests and popular discussions.', 'Feed') %}
+    <a class="button secondary" href="{{ url_for('recommend.for_you') }}">{{ icon('sparkles') }} For you</a>
+    <a class="button" href="{{ url_for('posts.new_post') }}">{{ icon('plus') }} New post</a>
+{% endcall %}
+
+{% for a in alerts %}
+<div class="alert-box"><span class="icon">{{ icon('trend') }} Topic spike</span><span>Activity on
+    <a href="{{ url_for('trends.topic', name=a.topic) }}"><strong>#{{ a.topic }}</strong></a>, one of your topics, jumped
+    between {{ a.window_start.strftime('%d %b') }} and {{ a.window_end.strftime('%d %b') }}
+    ({{ a.count }} activity units, about {{ '%.0f'|format(a.baseline) }} is usual). <a href="{{ url_for('trends.overview') }}">See trends</a></span></div>
+{% endfor %}
+
+<div class="grid-2">
+<div>
+    {% if no_follows %}
+        {% call m.empty('Your feed is empty', 'Follow members or topics, or add interest tags to your profile, and relevant discussions will appear here.', 'feed') %}
+            <a class="button small" href="{{ url_for('profiles.members') }}">Find members</a>
+            <a class="button secondary small" href="{{ url_for('profiles.topics') }}">Browse topics</a>
+            <a class="button secondary small" href="{{ url_for('profiles.edit_profile') }}">Edit profile</a>
+        {% endcall %}
+    {% endif %}
+    {% for post, score, reasons in entries %}
+        {{ m.post_card(post, upvoted, comment_counts.get(post.id, 0), reasons) }}
+    {% endfor %}
+</div>
+<aside>
+    <div class="card accent">
+        <div class="card-title">{{ icon('user') }} {{ current_user.name }}</div>
+        <div class="meta"><span class="role-badge">{{ current_user.role }}</span><span class="dot">{{ current_user.department or 'No department' }}</span></div>
+        <div style="margin-top:10px">{{ m.tags(current_user.tags) }}</div>
+        <div class="row" style="margin-top:14px">
+            <a class="button secondary small" href="{{ url_for('profiles.view_profile', user_id=current_user.id) }}">View profile</a>
+            <a class="button secondary small" href="{{ url_for('library.my_library') }}">{{ icon('bookmark') }} My library</a>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">{{ icon('bulb') }} Research tools</div>
+        <ul class="list-plain">
+            <li><a href="{{ url_for('assistant.ask') }}">{{ icon('assistant', 'sm') }} Ask the research assistant</a></li>
+            <li><a href="{{ url_for('search.search') }}">{{ icon('search', 'sm') }} Search all sources</a></li>
+            <li><a href="{{ url_for('trends.overview') }}">{{ icon('trend', 'sm') }} What's trending</a></li>
+            <li><a href="{{ url_for('library.add_item') }}">{{ icon('plus', 'sm') }} Add a paper by DOI or arXiv ID</a></li>
+        </ul>
+    </div>
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-12-06T11:59:50",
+  "stats": {
+    "records": 1926,
+    "candidates": 4668,
+    "all_pairs": 1853775,
+    "duplicates": 60
+  },
+  "results": [
+    {
+      "method": "MinHash+LSH, threshold 0.5",
+      "precision": 1.0,
+      "recall": 0.975,
+      "f1": 0.987,
+      "found": 39,
+      "other_pairs": 17
+    },
+    {
+      "method": "MinHash+LSH, threshold 0.6",
+      "precision": 1.0,
+      "recall": 0.975,
+      "f1": 0.987,
+      "found": 39,
+      "other_pairs": 13
+    },
+    {
+      "method": "MinHash+LSH, threshold 0.7",
+      "precision": 1.0,
+      "recall": 0.975,
+      "f1": 0.987,
+      "found": 39,
+      "other_pairs": 12
+    },
+    {
+      "method": "MinHash+LSH, threshold 0.8",
+      "precision": 1.0,
+      "recall": 0.975,
+      "f1": 0.987,
+      "found": 39,
+      "other_pairs": 11
+    },
+    {
+      "method": "MinHash+LSH, threshold 0.9",
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.933,
+      "found": 35,
+      "other_pairs": 10
+    },
+    {
+      "method": "Baseline: identical normalised title",
+      "precision": 1.0,
+      "recall": 0.325,
+      "f1": 0.491,
+      "found": 13,
+      "other_pairs": 26
+    }
+  ],
+  "missed": [
+    [
+      550,
+      1914
+    ]
+  ],
+  "natural_pairs": 13
+}

@@ -1,0 +1,70 @@
+# Python virtual environment and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets - configuration lives in .env (see .env.example)
+.env
+.env.*
+!.env.example
+
+# Generated databases (re-created by scripts, see README)
+database/*.db
+database/backups/
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+*.sqlite3
+
+# Large or regenerable data (raw API responses, processed Parquet, embeddings)
+data/raw/*
+data/processed/*
+data/warehouse/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/warehouse/.gitkeep
+
+# Generated ground truth (reproducible: python scripts/build_dataset.py --yes)
+data/ground_truth/*
+!data/ground_truth/.gitkeep
+
+# Flask / editors / OS
+instance/
+.dist/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Search index and learned models (python scripts/build_index.py)
+data/index/
+
+# Course documents: kept locally, never published
+DMW-CourseProject*.pdf
+*.docx
+
+# Credentials and database dumps: never in Git
+pgpass.conf
+*.pgpass
+.pgpass
+*.dump
+*.sql.gz
+*.db
+*.db-journal
+*.sqlite
+*.pem
+*.key
+
+# Render demo runtime files (built from the SYNTHETIC demo dataset, see docs/DEPLOYMENT.md "Render demo").
+# Only the learned search model and the warehouse Parquet tables are committed; everything else is rebuilt
+# on the server (keyword index, DuckDB file) or is not needed there.
+demo_data/**
+!demo_data/
+!demo_data/README.md
+!demo_data/index/
+!demo_data/index/lsa_model.joblib
+!demo_data/warehouse/
+!demo_data/warehouse/*.parquet
+!demo_data/warehouse/warehouse_meta.json

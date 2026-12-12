@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Topics{% endblock %}
+
+{% block content %}
+{% call m.page_head('Research topics', 'Follow topics to see their discussions in your feed and get alerts when they suddenly spike.', 'Topics') %}
+    <a class="button secondary" href="{{ url_for('trends.overview') }}">{{ icon('trend') }} Trending now</a>
+{% endcall %}
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Find a topic" aria-label="Find a topic">
+    <button class="button navy" type="submit">{{ icon('search') }} Search</button>
+</form>
+
+<div class="card flush">
+<div class="table-wrap">
+<table class="list">
+    <thead><tr><th>Topic</th><th class="num">Posts</th><th class="num">Members</th><th>Trend</th><th></th></tr></thead>
+    <tbody>
+    {% for tag, n_posts, n_members in rows %}
+    <tr>
+        <td><a class="tag" href="{{ url_for('profiles.topic', name=tag.name) }}">#{{ tag.name }}</a></td>
+        <td class="num">{{ n_posts }}</td>
+        <td class="num">{{ n_members }}</td>
+        <td><a class="muted" href="{{ url_for('trends.topic', name=tag.name) }}">{{ icon('trend', 'sm') }} Activity</a></td>
+        <td style="text-align:right">
+            <form class="inline-form" method="post" action="{{ url_for('profiles.toggle_follow_topic', name=tag.name) }}">
+                {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="button small {{ 'secondary' if tag.id in followed }}" type="submit">{{ 'Unfollow' if tag.id in followed else 'Follow' }}</button>
+            </form>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No topics yet. Topics are created when members add tags to profiles or posts.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

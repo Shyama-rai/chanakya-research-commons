@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Papers{% endblock %}
+
+{% block content %}
+{% call m.page_head('Browse papers', 'All papers and articles collected from open scholarly sources (OpenAlex, arXiv, Semantic Scholar, RSS) and added by members.', 'Papers') %}
+    <a class="button secondary" href="{{ url_for('search.search') }}">{{ icon('search') }} Advanced search</a>
+    <a class="button" href="{{ url_for('library.add_item') }}">{{ icon('plus') }} Add a paper</a>
+{% endcall %}
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Title, author or abstract" aria-label="Filter papers">
+    <button class="button navy" type="submit">{{ icon('filter') }} Filter</button>
+</form>
+<p class="muted">{{ '{:,}'.format(pagination.total) }} result{{ '' if pagination.total == 1 else 's' }}.</p>
+{% for paper, count in pagination.items %}
+    {{ m.paper_card(paper, count, paper.id in mine) }}
+{% else %}
+    {% call m.empty('No papers yet', 'They appear after external content is ingested, or you can add one yourself.', 'file') %}
+        <a class="button small" href="{{ url_for('library.add_item') }}">{{ icon('plus') }} Add a paper</a>
+    {% endcall %}
+{% endfor %}
+{{ m.pagination(pagination, 'library.browse_papers') }}
+{% endblock %}

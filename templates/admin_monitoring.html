@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Monitoring{% endblock %}
+
+{% block content %}
+{% include "_admin_nav.html" %}
+<div class="dash-head">
+    <div class="spread" style="align-items:flex-end">
+        <div>
+            <div class="eyebrow">Admin · Monitoring</div>
+            <h1>Spam, abnormal activity and spikes</h1>
+            <p class="lead">Checks also run with <code>python scripts/monitor.py</code> or on a schedule. A flag is a suggestion
+                for review, never an automatic ban: <strong style="color:#fff">Confirm</strong> deactivates the account and
+                removes its activity from trends and analytics; <strong style="color:#fff">Dismiss</strong> keeps it active.</p>
+        </div>
+        <form method="post" action="{{ url_for('admin.run_checks') }}">
+            {{ m.csrf() }}<button class="button large" type="submit" title="Recompute spam flags and spike alerts now">{{ icon('refresh') }} Run checks now</button>
+        </form>
+    </div>
+</div>
+
+<div class="kpis">
+    <div class="kpi"><div class="kpi-icon">{{ icon('flag') }}</div><div class="value">{{ counts.get('open', 0) }}</div><div class="label">Open flags</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('shield') }}</div><div class="value">{{ counts.get('confirmed', 0) }}</div><div class="label">Confirmed</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('check') }}</div><div class="value">{{ counts.get('dismissed', 0) }}</div><div class="label">Dismissed</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('alert') }}</div><div class="value">{{ alerts|length }}</div><div class="label">Spike alerts (all time)</div></div>
+</div>
+
+<section class="card">
+    <div class="spread" style="margin-bottom:12px">
+        <div class="card-title" style="margin:0">{{ icon('flag') }} Flagged accounts</div>
+        <nav class="seg" aria-label="Flag status">
+            {% for s in ['open', 'confirmed', 'dismissed', 'all'] %}
+                <a class="{{ 'on' if status == s }}" href="{{ url_for('admin.monitoring', status=s) }}">{{ s|capitalize }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+    {% if flags %}
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Member</th><th class="num">Score</th><th>Why it was flagged</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for f in flags %}
+        <tr>
+            <td style="min-width:200px"><div class="person">{{ m.avatar(f.user) }}<div>
+                <a class="person-name" href="{{ url_for('profiles.view_profile', user_id=f.user_id) }}">{{ f.user.name }}</a>
+                <div class="faint">{{ f.user.department }} · joined {{ f.user.created_at.strftime('%d %b %Y') }}</div></div></div></td>
+            <td class="num"><strong>{{ '%.2f'|format(f.score or 0) }}</strong></td>
+            <td style="max-width:460px;font-size:13.5px">{{ f.reason }}</td>
+            <td><span class="status {{ f.status }}">{{ f.status }}</span></td>
+            <td style="white-space:nowrap">
+                {% for action, label in ([('confirm', 'Confirm'), ('dismiss', 'Dismiss')] if f.status == 'open' else [('reopen', 'Reopen')]) %}
+                <form class="inline-form" method="post" action="{{ url_for('admin.review', flag_id=f.id, action=action) }}">
+                    {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button class="button {{ 'small' if action == 'confirm' else 'secondary small' }}" type="submit">{{ label }}</button>
+                </form>
+                {% endfor %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty">{{ icon('check') }}<strong>No {{ status if status != 'all' else '' }} flags</strong>
+        <span>{% if not counts %}Click "Run checks now" to analyse all members.{% else %}Nothing needs review in this view.{% endif %}</span></div>
+    {% endif %}
+</section>
+
+<section class="card" id="monitor">
+    <div class="spread" style="margin-bottom:6px">
+        <div class="card-title" style="margin:0">{{ icon('pulse') }} Activity monitor: actions per hour, last {{ days }} days</div>
+        <nav class="seg" aria-label="Range">{% for d in [14, 60, 200] %}<a class="{{ 'on' if d == days }}" href="{{ url_for('admin.monitoring', status=status, days=d) }}#monitor">{{ d }} days</a>{% endfor %}</nav>
+    </div>
+    <p class="muted">Up to {{ as_of.strftime('%d %b %Y %H:%M') }}. Sharp needles are bursts worth checking, e.g. a scraper
+        making hundreds of requests in an hour.</p>
+    <div class="chart" data-chart="line" data-src="hourly"></div>
+    <script type="application/json" id="hourly">{{ chart|tojson }}</script>
+</section>
+
+<section class="card">
+    <div class="card-title">{{ icon('alert') }} Topic spike alerts</div>
+    {% if alerts %}
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Topic</th><th>Period</th><th class="num">Activity</th><th class="num">Usual for that period</th><th class="num">Score</th></tr></thead>
+        <tbody>
+        {% for a in alerts %}
+        <tr><td><a class="result-title" href="{{ url_for('trends.topic', name=a.topic) }}">#{{ a.topic }}</a></td>
+            <td>{{ a.window_start.strftime('%d %b') }} – {{ a.window_end.strftime('%d %b %Y') }}</td>
+            <td class="num">{{ a.count }}</td><td class="num">{{ '%.0f'|format(a.baseline) }}</td>
+            <td class="num"><span class="badge gold">{{ '%.1f'|format(a.score) }}</span></td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<p class="muted">No spikes detected.</p>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

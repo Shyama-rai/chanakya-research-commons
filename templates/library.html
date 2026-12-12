@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Chanakya Library{% endblock %}
+
+{% block content %}
+{% call m.page_head('Chanakya Library', 'Every paper, article or link saved by any member appears here, with how many members saved it. ' ~ '{:,}'.format(total_items) ~ ' item' ~ ('' if total_items == 1 else 's') ~ ' in total.', 'University library') %}
+    <a class="button" href="{{ url_for('library.add_item') }}">{{ icon('plus') }} Add by DOI / arXiv / URL</a>
+{% endcall %}
+
+<form class="filters" method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Title, author or abstract" aria-label="Search the library">
+    <input type="text" name="tag" value="{{ tag }}" placeholder="Tag" aria-label="Tag">
+    <select name="type" aria-label="Item type">
+        <option value="">All types</option>
+        {% for t in ['paper', 'article', 'link'] %}<option value="{{ t }}" {{ 'selected' if item_type == t }}>{{ t|capitalize }}s</option>{% endfor %}
+    </select>
+    <select name="sort" aria-label="Sort">
+        <option value="popular" {{ 'selected' if sort == 'popular' }}>Most saved</option>
+        <option value="recent" {{ 'selected' if sort == 'recent' }}>Recently saved</option>
+    </select>
+    <button class="button navy" type="submit">{{ icon('filter') }} Apply</button>
+</form>
+
+{% for paper, count in pagination.items %}
+    {{ m.paper_card(paper, count, paper.id in mine) }}
+{% else %}
+    {% call m.empty('The library is empty.', 'Save a paper to start it.', 'library') %}{% endcall %}
+{% endfor %}
+{{ m.pagination(pagination, 'library.university_library') }}
+{% endblock %}

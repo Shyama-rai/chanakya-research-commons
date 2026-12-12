@@ -1,0 +1,283 @@
+{
+  "generated_at": "2026-12-06T12:00:54",
+  "detectors": {
+    "static": {
+      "params": {
+        "smooth_days": 1,
+        "threshold": 5,
+        "min_count": 10
+      },
+      "tune": {
+        "spikes": 1,
+        "detected": 1,
+        "recall": 1.0,
+        "alerts": 1,
+        "precision": 1.0,
+        "unplanted": 0,
+        "mean_delay_days": 1.0,
+        "unplanted_list": []
+      },
+      "test": {
+        "spikes": 2,
+        "detected": 2,
+        "recall": 1.0,
+        "alerts": 9,
+        "precision": 0.2222222222222222,
+        "unplanted": 7,
+        "mean_delay_days": 0.0,
+        "unplanted_list": [
+          "internet-of-things 06 Aug",
+          "wireless-communication 24 Aug",
+          "data-privacy-law 28 Aug",
+          "recommender-systems 09 Sep",
+          "cybersecurity 15 Sep",
+          "natural-language-processing 09 Oct",
+          "data-privacy-law 16 Nov"
+        ]
+      }
+    },
+    "zscore": {
+      "params": {
+        "smooth_days": 3,
+        "threshold": 8,
+        "min_count": 10
+      },
+      "tune": {
+        "spikes": 1,
+        "detected": 1,
+        "recall": 1.0,
+        "alerts": 1,
+        "precision": 1.0,
+        "unplanted": 0,
+        "mean_delay_days": 1.0,
+        "unplanted_list": []
+      },
+      "test": {
+        "spikes": 2,
+        "detected": 2,
+        "recall": 1.0,
+        "alerts": 3,
+        "precision": 0.6666666666666666,
+        "unplanted": 1,
+        "mean_delay_days": 0.0,
+        "unplanted_list": [
+          "natural-language-processing 09 Oct"
+        ]
+      }
+    },
+    "ewma": {
+      "params": {
+        "smooth_days": 3,
+        "threshold": 6,
+        "min_count": 20
+      },
+      "tune": {
+        "spikes": 1,
+        "detected": 1,
+        "recall": 1.0,
+        "alerts": 1,
+        "precision": 1.0,
+        "unplanted": 0,
+        "mean_delay_days": 1.0,
+        "unplanted_list": []
+      },
+      "test": {
+        "spikes": 2,
+        "detected": 2,
+        "recall": 1.0,
+        "alerts": 3,
+        "precision": 0.6666666666666666,
+        "unplanted": 1,
+        "mean_delay_days": 0.0,
+        "unplanted_list": [
+          "natural-language-processing 09 Oct"
+        ]
+      }
+    },
+    "robust": {
+      "params": {
+        "smooth_days": 3,
+        "threshold": 10,
+        "min_count": 20
+      },
+      "tune": {
+        "spikes": 1,
+        "detected": 1,
+        "recall": 1.0,
+        "alerts": 1,
+        "precision": 1.0,
+        "unplanted": 0,
+        "mean_delay_days": 1.0,
+        "unplanted_list": []
+      },
+      "test": {
+        "spikes": 2,
+        "detected": 2,
+        "recall": 1.0,
+        "alerts": 3,
+        "precision": 0.6666666666666666,
+        "unplanted": 1,
+        "mean_delay_days": 0.5,
+        "unplanted_list": [
+          "natural-language-processing 10 Oct"
+        ]
+      }
+    }
+  },
+  "app_all": {
+    "spikes": 3,
+    "detected": 3,
+    "recall": 1.0,
+    "alerts": 4,
+    "precision": 0.75,
+    "unplanted": 1,
+    "mean_delay_days": 0.6666666666666666,
+    "unplanted_list": [
+      "natural-language-processing 10 Oct"
+    ]
+  },
+  "app_test": {
+    "spikes": 2,
+    "detected": 2,
+    "recall": 1.0,
+    "alerts": 3,
+    "precision": 0.6666666666666666,
+    "unplanted": 1,
+    "mean_delay_days": 0.5,
+    "unplanted_list": [
+      "natural-language-processing 10 Oct"
+    ]
+  },
+  "ablation": [
+    {
+      "variant": "app: cap 3/member/day, spam excluded",
+      "recall": 1.0,
+      "alerts": 3,
+      "unplanted": 1,
+      "precision": 0.6666666666666666
+    },
+    {
+      "variant": "no per-member cap",
+      "recall": 1.0,
+      "alerts": 4,
+      "unplanted": 2,
+      "precision": 0.5
+    },
+    {
+      "variant": "spam accounts included, no cap",
+      "recall": 1.0,
+      "alerts": 17,
+      "unplanted": 15,
+      "precision": 0.11764705882352941
+    },
+    {
+      "variant": "spam accounts included, with cap",
+      "recall": 1.0,
+      "alerts": 3,
+      "unplanted": 1,
+      "precision": 0.6666666666666666
+    }
+  ],
+  "trending_ranks": [
+    {
+      "spike": "fintech",
+      "day_of_spike": 3,
+      "trending_rank": 1,
+      "top3": "fintech, crispr, supply-chain"
+    },
+    {
+      "spike": "fintech",
+      "day_of_spike": 6,
+      "trending_rank": 1,
+      "top3": "fintech, robotics, cybersecurity"
+    },
+    {
+      "spike": "crispr",
+      "day_of_spike": 3,
+      "trending_rank": 1,
+      "top3": "crispr, computer-vision, recommender-systems"
+    },
+    {
+      "spike": "crispr",
+      "day_of_spike": 6,
+      "trending_rank": 1,
+      "top3": "crispr, drug-discovery, ai-regulation"
+    },
+    {
+      "spike": "ai-regulation",
+      "day_of_spike": 3,
+      "trending_rank": 1,
+      "top3": "ai-regulation, natural-language-processing, recommender-systems"
+    },
+    {
+      "spike": "ai-regulation",
+      "day_of_spike": 6,
+      "trending_rank": 1,
+      "top3": "ai-regulation, recommender-systems, machine-learning"
+    }
+  ],
+  "count_min": [
+    {
+      "structure": "Count-Min 68x5",
+      "counters": 340,
+      "mean_abs_error": 30.648787656135195,
+      "max_error": 68,
+      "bound_e/w*N": 127.1,
+      "never_under": true
+    },
+    {
+      "structure": "Count-Min 136x5",
+      "counters": 680,
+      "mean_abs_error": 12.018368846436443,
+      "max_error": 29,
+      "bound_e/w*N": 63.6,
+      "never_under": true
+    },
+    {
+      "structure": "Count-Min 272x5",
+      "counters": 1360,
+      "mean_abs_error": 4.334313005143277,
+      "max_error": 16,
+      "bound_e/w*N": 31.8,
+      "never_under": true
+    },
+    {
+      "structure": "Count-Min 544x5",
+      "counters": 2720,
+      "mean_abs_error": 1.2116091109478324,
+      "max_error": 10,
+      "bound_e/w*N": 15.9,
+      "never_under": true
+    }
+  ],
+  "space_saving": [
+    {
+      "structure": "Space-Saving k=50",
+      "counters": 50,
+      "top10_recall_own_counts": 0.2,
+      "top10_recall_ranked_by_count_min (app)": 0.5
+    },
+    {
+      "structure": "Space-Saving k=100",
+      "counters": 100,
+      "top10_recall_own_counts": 0.2,
+      "top10_recall_ranked_by_count_min (app)": 0.8
+    },
+    {
+      "structure": "Space-Saving k=200",
+      "counters": 200,
+      "top10_recall_own_counts": 0.9,
+      "top10_recall_ranked_by_count_min (app)": 0.7
+    },
+    {
+      "structure": "Space-Saving k=400",
+      "counters": 400,
+      "top10_recall_own_counts": 1.0,
+      "top10_recall_ranked_by_count_min (app)": 0.7
+    }
+  ],
+  "stream": {
+    "searches": 3181,
+    "distinct_queries": 1361
+  }
+}

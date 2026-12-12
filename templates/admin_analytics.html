@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Analytics{% endblock %}
+
+{% macro chart(kind, id, payload) -%}
+<div class="chart" data-chart="{{ kind }}" data-src="{{ id }}"></div>
+<script type="application/json" id="{{ id }}">{{ payload|tojson }}</script>
+{%- endmacro %}
+
+{% block content %}
+{% include "_admin_nav.html" %}
+<div class="dash-head">
+    <div class="spread" style="align-items:flex-end">
+        <div>
+            <div class="eyebrow">Admin · Institutional analytics</div>
+            <h1>{{ {'university': 'Research across the university', 'department': f.dept, 'topic': '#' ~ f.topic ~ (' in ' ~ f.dept if f.dept else ''), 'member': 'Member activity'}[data.level] }}</h1>
+            <p class="breadcrumbs" style="margin:6px 0 0;color:#AFBBD3">
+                {% for label, href in crumbs %}{% if href and not loop.last %}<a style="color:var(--gold-400)" href="{{ href }}">{{ label }}</a> <span>›</span> {% else %}<strong style="color:#fff">{{ label }}</strong>{% endif %}{% endfor %}
+            </p>
+        </div>
+        <form method="post" action="{{ url_for('admin.refresh_warehouse') }}" class="row">
+            {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+            <span class="faint">{{ icon('database', 'sm') }} Warehouse built {{ meta.built_at.replace('T', ' ') if meta else 'never' }}</span>
+            <button class="button secondary small" type="submit" title="Copy the latest activity into the analytics warehouse">{{ icon('refresh') }} Refresh data</button>
+        </form>
+    </div>
+</div>
+
+<form class="filters" method="get">
+    <span class="muted">{{ icon('filter', 'sm') }}</span>
+    <select name="dept" title="Department" aria-label="Department">
+        <option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d }}" {{ 'selected' if f.dept == d }}>{{ d }}</option>{% endfor %}
+    </select>
+    {% if f.topic %}<input type="hidden" name="topic" value="{{ f.topic }}">{% endif %}
+    {% if f.member %}<input type="hidden" name="member" value="{{ f.member }}">{% endif %}
+    <select name="from" title="From month" aria-label="From month"><option value="">From the start</option>
+        {% for mo in data.months %}<option value="{{ mo }}" {{ 'selected' if f.start == mo }}>{{ mo }}</option>{% endfor %}</select>
+    <select name="to" title="To month" aria-label="To month"><option value="">Up to now</option>
+        {% for mo in data.months %}<option value="{{ mo }}" {{ 'selected' if f.end == mo }}>{{ mo }}</option>{% endfor %}</select>
+    <label><input type="checkbox" name="flagged" value="1" {{ 'checked' if f.include_flagged }}> include flagged accounts</label>
+    <button class="button navy small" type="submit">Apply</button>
+</form>
+
+{% set k = data.kpis %}
+<div class="kpis">
+    <div class="kpi"><div class="kpi-icon">{{ icon('users') }}</div><div class="value">{{ k.active_members }}{% if data.level != 'member' %} <small>/ {{ k.members }}</small>{% endif %}</div>
+        <div class="label">Active members</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('eye') }}</div><div class="value">{{ '{:,}'.format(k.views) }}</div><div class="label">Views</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('search') }}</div><div class="value">{{ '{:,}'.format(k.searches) }}</div><div class="label">Searches</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('bookmark') }}</div><div class="value">{{ '{:,}'.format(k.saves) }}</div><div class="label">Saves</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('feed') }}</div><div class="value">{{ '{:,}'.format(k.posts) }}</div><div class="label">Posts</div></div>
+    <div class="kpi"><div class="kpi-icon">{{ icon('chat') }}</div><div class="value">{{ '{:,}'.format(k.comments) }}</div><div class="label">Comments</div></div>
+    {% if data.cross_share is defined %}
+    <div class="kpi"><div class="kpi-icon">{{ icon('network') }}</div><div class="value">{{ '%.0f'|format(100 * data.cross_share) }}%</div><div class="label">Interactions across departments</div></div>
+    {% endif %}
+</div>
+
+{% if data.level == 'member' and data.detail %}
+{% set d = data.detail %}
+<section class="card accent">
+    <div class="person">
+        {{ m.avatar({'name': d.member.name}, 'lg') }}
+        <div>
+            <h2 style="margin:0"><a href="{{ url_for('profiles.view_profile', user_id=d.member.member_key) }}">{{ d.member.name }}</a></h2>
+            <div class="meta"><span class="badge gold role-badge">{{ d.member.role }}</span><span>{{ d.member.department }}</span>
+                <span class="dot">joined {{ d.member.joined_date }}</span>
+                {% if d.member.flag_status %}<span class="status {{ d.member.flag_status }}">flag {{ d.member.flag_status }}</span>{% endif %}</div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% if charts.matrix %}
+<section class="card">
+    <div class="card-title">{{ icon('layers') }} {{ 'Research topics by department' if data.level == 'university' else 'Topics this department works on' }}</div>
+    <p class="muted">Activity units (views, saves, searches, posts, comments, upvotes, follows) per topic. Click a
+        department to drill down, or a cell for that topic within the department.</p>
+    {{ chart('heatmap', 'matrix', charts.matrix) }}
+</section>
+{% endif %}
+
+{% if charts.topics_time %}
+<section class="card">
+    <div class="card-title">{{ icon('trend') }}
+        {% if data.level == 'topic' and f.dept %}#{{ f.topic }} in {{ f.dept }}: most active members per month
+        {% elif data.level == 'topic' %}#{{ f.topic }}: activity per department per month
+        {% else %}Leading topics over time (activity units per month){% endif %}</div>
+    {{ chart('line', 'topics-time', charts.topics_time) }}
+</section>
+{% endif %}
+
+<div class="grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <section class="card"><div class="card-title">{{ icon('eye') }} Engagement: reading</div>{{ chart('line', 'reading', charts.reading) }}</section>
+    <section class="card"><div class="card-title">{{ icon('chat') }} Engagement: discussing</div>{{ chart('line', 'discussion', charts.discussion) }}</section>
+</div>
+
+<div class="grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <section class="card"><div class="card-title">{{ icon('bookmark') }} Most saved papers</div>
+        {% if charts.saved['items'] %}{{ chart('bars', 'saved', charts.saved) }}{% else %}<p class="muted">No saves in this selection.</p>{% endif %}</section>
+    <section class="card"><div class="card-title">{{ icon('chat') }} Most discussed papers</div>
+        <p class="faint">Posts that attach the paper, plus comments on those posts.</p>
+        {% if charts.discussed['items'] %}{{ chart('bars', 'discussed', charts.discussed) }}{% else %}<p class="muted">No discussions in this selection.</p>{% endif %}</section>
+</div>
+
+{% if charts.interactions %}
+<section class="card">
+    <div class="card-title">{{ icon('network') }} Collaboration and interaction across departments</div>
+    <p class="muted">Comments, replies, upvotes and follows from members of the row department to members of the column
+        department. The diagonal is within-department activity; everything else is cross-department collaboration.</p>
+    {{ chart('heatmap', 'interactions', charts.interactions) }}
+</section>
+{% endif %}
+
+{% if data.partners %}
+<section class="card">
+    <div class="card-title">{{ icon('network') }} Departments {{ f.dept }} interacts with most</div>
+    <div class="hbars">
+    {% set maxp = data.partners[0][1] if data.partners else 1 %}
+    {% for name, n in data.partners %}
+        <a class="hbar" href="{{ link(f, dept=name, topic='', member='') }}"><span class="hbar-label">{{ name }}</span>
+            <span class="hbar-track"><span class="hbar-fill" style="width:{{ '%.1f'|format(100 * n / maxp) }}%"></span></span>
+            <span class="hbar-value">{{ n }}</span></a>
+    {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if data.members %}
+<section class="card flush">
+    <div style="padding:18px 20px 6px" class="card-title">{{ icon('users') }} {{ 'Members active in #' ~ f.topic if f.topic else 'Members' }}{{ ' of ' ~ f.dept if f.dept }}</div>
+    <div class="table-wrap"><table class="data">
+        <thead><tr><th>Member</th><th>Role</th>{% if not f.dept %}<th>Department</th>{% endif %}<th class="num">Actions</th>
+            <th class="num">Posts</th><th class="num">Comments</th><th class="num">Saves</th>
+            <th>{{ 'Units in topic' if f.topic else 'Main topic' }}</th></tr></thead>
+        <tbody>
+        {% for r in data.members %}
+        <tr><td><a class="result-title" href="{{ link(f, member=r.member_key) }}">{{ r.name }}</a>
+                {% if r.flag_status %} <span class="status {{ r.flag_status }}">{{ r.flag_status }}</span>{% endif %}</td>
+            <td class="role-badge">{{ r.role }}</td>{% if not f.dept %}<td>{{ r.department }}</td>{% endif %}
+            <td class="num">{{ r.events }}</td><td class="num">{{ r.posts }}</td><td class="num">{{ r.comments }}</td>
+            <td class="num">{{ r.saves }}</td>
+            <td>{% if f.topic %}{{ r.topic_units }}{% elif r.top_topic %}<a class="tag" href="{{ link(f, topic=r.top_topic, member='') }}">#{{ r.top_topic }}</a>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</section>
+{% endif %}
+
+{% if data.level == 'member' and data.detail %}
+<div class="grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <section class="card"><div class="card-title">{{ icon('hash') }} Topics</div>
+        {% if charts.member_topics['items'] %}{{ chart('bars', 'member-topics', charts.member_topics) }}{% else %}<p class="muted">No topic activity.</p>{% endif %}</section>
+    <section class="card"><div class="card-title">{{ icon('network') }} Collaborators</div>
+        <p class="faint">Members this person exchanged comments, replies, upvotes or follows with.</p>
+        <ul class="list-plain">
+        {% for c in data.detail.collaborators %}
+            <li class="spread"><a class="result-title" href="{{ link(f, member=c.member_key, dept='', topic='') }}">{{ c.name }}</a>
+                <span class="faint">{{ c.department }} · {{ c.n }} ({{ c.kinds }})</span></li>
+        {% else %}<li class="muted">No interactions in this period.</li>{% endfor %}
+        </ul></section>
+</div>
+{% endif %}
+
+{% if charts.dendrogram %}
+<section class="card" id="clusters">
+    <div class="spread" style="margin-bottom:8px">
+        <div class="card-title" style="margin:0">{{ icon('network') }} How research topics group together (hierarchical clustering)</div>
+        <nav class="seg" aria-label="Clustering basis">
+            <a class="{{ 'on' if charts.basis == 'content' }}" href="{{ link(f, basis='content') }}#clusters">By paper content</a>
+            <a class="{{ 'on' if charts.basis == 'people' }}" href="{{ link(f, basis='people') }}#clusters">By who works on them</a>
+        </nav>
+    </div>
+    <p class="muted">
+        {% if charts.basis == 'content' %}Each topic is represented by the average meaning (LSA) vector of its papers.
+        {% else %}Each topic is represented by how much each member is active in it, so topics shared by the same people group together.{% endif %}
+        Ward clustering merges the closest topics first. Topics that join early are close even when they belong to
+        different departments (shown in brackets): natural places for cross-department collaboration.
+        Colours mark {{ charts.dendrogram.clusters|length }} groups (cut at the gold line).</p>
+    {{ chart('dendrogram', 'dendrogram', charts.dendrogram) }}
+    <div class="grid-4" style="margin-top:12px;gap:10px">
+        {% for c in charts.dendrogram.clusters %}<div class="stat" style="padding:10px 12px"><span class="eyebrow" style="margin:0">Group {{ loop.index }}</span>
+            <div style="font-size:13px">{{ c|join(', ') }}</div></div>{% endfor %}
+    </div>
+</section>
+{% endif %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

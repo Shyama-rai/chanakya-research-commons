@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <aside class="auth-aside">
+        <div>
+            <div class="eyebrow">Welcome back</div>
+            <h2>Continue your research with colleagues across the university.</h2>
+            <ul class="auth-points">
+                <li>{{ icon('search') }}<span><strong>Unified search</strong>Papers, people and discussions in one place.</span></li>
+                <li>{{ icon('assistant') }}<span><strong>Research assistant</strong>Answers grounded in cited papers.</span></li>
+                <li>{{ icon('trend') }}<span><strong>Trends</strong>See which topics are rising this week.</span></li>
+            </ul>
+        </div>
+        <p class="faint" style="color:#8A97B2;margin:0">Chanakya University · School of Engineering</p>
+    </aside>
+    <section class="auth-main">
+        <h1>Log in</h1>
+        <p class="muted">Use the email address you registered with.</p>
+        <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+            {{ m.csrf() }}
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" required value="{{ email }}" autocomplete="email" placeholder="name@chanakya.edu.in">
+
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" required autocomplete="current-password">
+
+            <label style="font-weight:normal;color:var(--text)"><input type="checkbox" name="remember" value="1"> Keep me logged in</label>
+
+            <div class="form-actions"><button class="button large" type="submit" style="width:100%">{{ icon('login') }} Log in</button></div>
+        </form>
+        <p class="switch">New to the Commons? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    </section>
+</div>
+{% endblock %}

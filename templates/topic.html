@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icons.html" import icon %}
+{% block title %}#{{ tag.name }}{% endblock %}
+
+{% block content %}
+<p class="breadcrumbs"><a href="{{ url_for('profiles.topics') }}">Topics</a> › <strong>#{{ tag.name }}</strong></p>
+{% call m.page_head('#' ~ tag.name, followers ~ ' follower' ~ ('' if followers == 1 else 's'), 'Research topic') %}
+    <a class="button secondary" href="{{ url_for('trends.topic', name=tag.name) }}">{{ icon('trend') }} Activity trend</a>
+    <form class="inline-form" method="post" action="{{ url_for('profiles.toggle_follow_topic', name=tag.name) }}">
+        {{ m.csrf() }}
+        <button class="button {{ 'secondary' if is_following }}" type="submit">{{ 'Unfollow topic' if is_following else 'Follow topic' }}</button>
+    </form>
+{% endcall %}
+
+<div class="grid-2">
+<div>
+    <div class="section-title">{{ icon('chat') }}<h2>Posts</h2></div>
+    {% for post in posts %}
+        <article class="card item">
+            <h3><a href="{{ url_for('posts.view_post', post_id=post.id) }}">{{ post.title or post.content[:80] }}</a></h3>
+            <div class="meta"><span>by {{ post.author.name }}</span><span class="dot">{{ post.created_at | timeago }}</span>
+                <span class="dot">{{ icon('upvote', 'sm') }} {{ post.upvote_count }}</span></div>
+        </article>
+    {% else %}{{ m.empty('No posts with this tag yet.', '', 'chat') }}{% endfor %}
+
+    <div class="section-title">{{ icon('file') }}<h2>Papers</h2></div>
+    <div class="card flush">
+    {% for p in papers %}
+        <div class="card-section" style="{{ 'border-top:none' if loop.first }}"><a href="{{ url_for('library.view_paper', paper_id=p.id) }}">{{ p.title }}</a>
+            <span class="faint">{{ p.publication_year or '' }}</span></div>
+    {% else %}<div class="card-section muted" style="border-top:none">No papers tagged with this topic yet.</div>{% endfor %}
+    </div>
+</div>
+<aside>
+    <div class="card accent">
+        <div class="card-title">{{ icon('users') }} Members working on this</div>
+        <ul class="list-plain">
+        {% for u in members %}
+            <li class="person">{{ m.avatar(u) }}<div><a class="person-name" href="{{ url_for('profiles.view_profile', user_id=u.id) }}">{{ u.name }}</a>
+                <div class="faint">{{ u.department }}</div></div></li>
+        {% else %}<li class="muted">Nobody yet.</li>{% endfor %}
+        </ul>
+    </div>
+</aside>
+</div>
+{% endblock %}
