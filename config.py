@@ -101,12 +101,40 @@ def auto_create_tables(url):
     return is_sqlite(url) and _env_bool("AUTO_CREATE_TABLES", True)
 
 
+DEV_SECRET_KEY = "dev-only-insecure-key-change-me"  # local SQLite development only; public, so never for PostgreSQL
+
+
+class ConfigError(RuntimeError):
+    """A setting is missing or unsafe; the app refuses to start rather than run insecurely."""
+
+
+def secret_key(url):
+    """SECRET_KEY signs the login session cookies, so anyone who knows it can forge a session (even an admin's).
+
+    * Set (not empty or blank): used exactly as given.
+    * Missing, empty or the public development default:
+        - SQLite (local development): the development default, as before;
+        - any other database (PostgreSQL = a real deployment): refuse to start. The development default is in the
+          public source code, so falling back to it would let anyone sign in as anyone.
+    The error message never contains a key value.
+    """
+    value = os.getenv("SECRET_KEY") or ""
+    if value.strip() and value != DEV_SECRET_KEY:
+        return value
+    if is_sqlite(url):
+        return value if value.strip() else DEV_SECRET_KEY
+    raise ConfigError(
+        "SECRET_KEY is missing, empty or the public development default, and the database is not SQLite. "
+        "Refusing to start: set SECRET_KEY to a long random value (generate one with "
+        "python -c \"import secrets; print(secrets.token_hex(32))\") in the environment or the settings file.")
+
+
 _DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL") or _default_sqlite_uri())
 
 
 class Config:
-    # Used by Flask to sign session cookies. Must be secret and random.
-    SECRET_KEY = os.getenv("SECRET_KEY") or "dev-only-insecure-key-change-me"
+    # Used by Flask to sign session cookies. Must be secret and random (required for PostgreSQL, see secret_key()).
+    SECRET_KEY = secret_key(_DATABASE_URL)
 
     SQLALCHEMY_DATABASE_URI = _DATABASE_URL
     SQLALCHEMY_ENGINE_OPTIONS = engine_options(_DATABASE_URL)

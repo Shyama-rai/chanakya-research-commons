@@ -63,6 +63,102 @@ def test_the_default_settings_file_is_dot_env():
     assert config_of({})["env_file"] == os.path.join(ROOT, ".env")
 
 
+# ---------------------------------------------------------------------------
+# SECRET_KEY: required for PostgreSQL, development default only for SQLite
+# ---------------------------------------------------------------------------
+PG_URL = "postgresql://u@127.0.0.1:1/chanakya_demo"  # never contacted: config.py does not connect
+KEY_PROBE = (
+    "import hashlib, json, sys; sys.path.insert(0, {root!r}); import config; k = config.Config.SECRET_KEY; "
+    "print(json.dumps({{'db': config.Config.SQLALCHEMY_DATABASE_URI, 'is_dev_default': k == config.DEV_SECRET_KEY, "
+    "'sha256': hashlib.sha256(k.encode()).hexdigest()}}))"   # a hash, so no key value is ever printed
+).format(root=ROOT)
+
+
+def run_key_probe(tmp_path, settings, env=None, code=KEY_PROBE):
+    """Run in a fresh process with ONLY the given settings file (CHANAKYA_ENV_FILE), so .env cannot fill gaps."""
+    f = tmp_path / "settings.env"
+    f.write_text(settings)
+    base = {k: v for k, v in os.environ.items()
+            if k not in ("DATABASE_URL", "SECRET_KEY", "CHANAKYA_ENV_FILE", "DATA_DIR", "FLASK_DEBUG")}
+    base.update({"CHANAKYA_ENV_FILE": str(f)}, **(env or {}))
+    return subprocess.run([sys.executable, "-c", code], env=base, cwd=ROOT, capture_output=True, text=True)
+
+
+def _sha(value):
+    import hashlib
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def test_postgresql_with_a_valid_secret_key_starts_and_uses_it(tmp_path):
+    import secrets
+    key = secrets.token_hex(32)
+    out = run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\nSECRET_KEY={key}\n")
+    assert out.returncode == 0, out.stderr
+    c = json.loads(out.stdout.strip().splitlines()[-1])
+    assert c["db"].startswith("postgresql+psycopg://") and c["sha256"] == _sha(key) and not c["is_dev_default"]
+
+
+def test_postgresql_secret_key_from_the_process_environment_like_render(tmp_path):
+    """Render passes settings as environment variables (no settings file): they must be used as given."""
+    import secrets
+    key = secrets.token_hex(32)
+    out = run_key_probe(tmp_path, "", env={"DATABASE_URL": "postgres://u@127.0.0.1:1/render_db", "SECRET_KEY": key})
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout.strip().splitlines()[-1])["sha256"] == _sha(key)
+
+
+def _assert_refused(out, *never_shown):
+    assert out.returncode != 0
+    err = out.stdout + out.stderr
+    assert "ConfigError" in err and "SECRET_KEY is missing, empty or the public development default" in err
+    for value in never_shown:
+        assert value not in err  # the message never echoes a key value
+
+
+def test_postgresql_without_secret_key_refuses_to_start(tmp_path):
+    _assert_refused(run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\n"))
+
+
+def test_postgresql_with_an_empty_secret_key_refuses_to_start(tmp_path):
+    _assert_refused(run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\nSECRET_KEY=\n"))
+
+
+def test_postgresql_with_a_blank_secret_key_refuses_to_start(tmp_path):
+    _assert_refused(run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\nSECRET_KEY='   '\n"))
+
+
+def test_postgresql_with_the_public_development_key_refuses_to_start(tmp_path):
+    import config
+    _assert_refused(run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\nSECRET_KEY={config.DEV_SECRET_KEY}\n"))
+
+
+def test_gunicorn_entry_point_refuses_before_touching_the_database(tmp_path):
+    """wsgi.py (what gunicorn imports) stops at configuration, before any database connection is attempted."""
+    code = f"import sys; sys.path.insert(0, {ROOT!r}); import wsgi"
+    out = run_key_probe(tmp_path, f"DATABASE_URL={PG_URL}\n", code=code)
+    _assert_refused(out)
+    assert "Could not check the database migration state" not in out.stderr  # create_app() never ran
+
+
+def test_sqlite_development_without_secret_key_works_as_before(tmp_path):
+    out = run_key_probe(tmp_path, "")  # no DATABASE_URL (SQLite) and no SECRET_KEY
+    assert out.returncode == 0, out.stderr
+    c = json.loads(out.stdout.strip().splitlines()[-1])
+    assert c["db"].startswith("sqlite:///") and c["is_dev_default"] is True
+
+
+def test_sqlite_development_with_an_empty_secret_key_works_as_before(tmp_path):
+    out = run_key_probe(tmp_path, "SECRET_KEY=\n")
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout.strip().splitlines()[-1])["is_dev_default"] is True
+
+
+def test_sqlite_with_a_secret_key_uses_it(tmp_path):
+    out = run_key_probe(tmp_path, "SECRET_KEY=local-dev-key-123\n")
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout.strip().splitlines()[-1])["sha256"] == _sha("local-dev-key-123")
+
+
 def test_code_defaults_without_any_settings(tmp_path):
     """With an empty settings file (so the result does not depend on what .env currently contains): data/ and SQLite."""
     empty = tmp_path / "empty.env"
