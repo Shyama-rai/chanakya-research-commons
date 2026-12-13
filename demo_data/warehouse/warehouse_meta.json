@@ -1,0 +1,17 @@
+{
+  "built_at": "2026-12-12T12:39:35",
+  "rows": {
+    "dim_date": 194,
+    "dim_member": 77,
+    "dim_department": 8,
+    "dim_topic": 24,
+    "dim_paper": 1876,
+    "bridge_paper_topic": 1958,
+    "fact_activity": 22187,
+    "fact_topic_activity": 23301,
+    "fact_interaction": 5480,
+    "fact_save": 2014,
+    "fact_discussion": 1336
+  },
+  "seconds": 2.76
+}

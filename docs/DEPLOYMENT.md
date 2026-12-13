@@ -385,3 +385,63 @@ PostgreSQL → SQLite (`test_reverse_copy.py`, `test_id_reuse.py`), including a 
   SSL (`sslmode=require`), secrets in the host's secret store, persistent storage for `DATA_DIR` (or rebuilding the
   search index and warehouse at start), the scheduler as a scheduled job, HTTPS via a reverse proxy, and backups by
   the provider.
+
+## 7. Render demo (public demonstration, synthetic data only)
+
+A separate **demonstration** deployment for the university submission. It never uses the local production database
+(`chanakya_production_cutover_20261206`) or its accounts: its database is built from the synthetic demo dataset.
+
+| Item | Value |
+|---|---|
+| Git branch | `deploy/render-demo`: starts WITHOUT history, so the course PDF in the first commit of `main` is never uploaded. The full history stays on `main` and the local branch `backup/pre-render-20261212` (never pushed) |
+| Demo dataset (local, git-ignored) | `instance/render_demo/demo.db` (SQLite) + `instance/render_demo/data/` (its own data folder, copy of `data/raw`) |
+| Demo logins (local, git-ignored) | `instance/render_demo/DEMO_CREDENTIALS.txt`: demo admin `demo.admin@chanakyauniversity.edu.in`, evaluator student `demo.student@chanakyauniversity.edu.in`. The generated `admin@chanakya.test` is locked (random password that was never stored) |
+| Runtime files shipped in Git | `demo_data/` (search model + warehouse Parquet, see `demo_data/README.md`) |
+| Web server | gunicorn via `wsgi.py` (warms up the search index in the background; `SEARCH_WARMUP=0` turns it off) |
+| Python | 3.13.7 (`.python-version`) |
+
+### 7.1 Rebuilding the demo dataset (local, offline)
+
+The build is guarded: it runs only when the database URL is a SQLite file inside `instance/render_demo/` and every
+data path (`DATA_DIR`, raw, processed, warehouse, index, ground truth, DuckDB) lies inside that folder.
+`DATABASE_URL`, `DATA_DIR` and `SYNTHETIC_PASSWORD` must be set explicitly in the process, because the project's `.env`
+also sets them and the process environment wins. Steps: `scripts/build_dataset.py --yes` (offline, from the copied raw
+files), `database/db_setup.py create-admin` (password from the environment, never on the command line), create the
+evaluator student, lock `admin@chanakya.test`, rebuild the warehouse, copy `lsa_model.joblib` and the warehouse files
+into `demo_data/`. `build_dataset.py` also rewrites `reports/data_summary.md`; restore it with
+`git checkout -- reports/data_summary.md` (the demo copy is kept at `instance/render_demo/data_summary_demo.md`).
+
+### 7.2 Render setup (free plan, region Singapore)
+
+1. **PostgreSQL** (Render dashboard → New → PostgreSQL): plan *Free*, region *Singapore*. Keep its URLs secret.
+2. **Schema + data, from this computer** with the database's *External* URL, the password typed at a hidden prompt
+   (never on the command line, never in `.env`):
+
+   ```powershell
+   Remove-Item Env:CHANAKYA_ENV_FILE -ErrorAction SilentlyContinue
+   $s = Read-Host "Render DB password" -AsSecureString
+   $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+   $RENDER = "postgresql://<user>@<external-host>/<database>?sslmode=require"   # External URL WITHOUT the password
+   $env:DATABASE_URL = $RENDER
+   .venv\Scripts\flask --app app db upgrade
+   .venv\Scripts\python database/copy_sqlite_to_postgres.py --source instance/render_demo/demo.db --target $RENDER --report instance/render_demo/render_copy_report.json
+   Remove-Item Env:DATABASE_URL, Env:PGPASSWORD
+   ```
+   Expected: `0001_initial (head)`, then `Verified 26 tables, 51,476 rows: ALL MATCH` (exit code 0).
+3. **Web service** (New → Web Service → the private GitHub repository, branch `deploy/render-demo`):
+   runtime *Python 3*, plan *Free*, region *Singapore* (same as the database), health check path `/`.
+   * Build command: `pip install -r requirements.txt`
+   * Start command: `gunicorn wsgi:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT`
+   * Environment: `DATABASE_URL` = the database's *Internal* URL; `SECRET_KEY` = a new value from
+     `python -c "import secrets; print(secrets.token_hex(32))"`; `FLASK_DEBUG=0`; `DATA_DIR=demo_data`;
+     `DB_POOL_SIZE=5`; `DB_MAX_OVERFLOW=5`; `OLLAMA_ENABLED=0`. Leave `ALLOWED_EMAIL_DOMAINS` unset (university only).
+4. **After each deploy or restart**: log in as the demo admin → Admin → Analytics → *Refresh warehouse* (the shipped
+   warehouse works immediately, the refresh picks up new activity).
+
+### 7.3 Free-plan limits
+
+The service sleeps after ~15 minutes without visits (the next visit takes ~30-60 s); 512 MB RAM (one worker, measured
+~290 MB after start-up); the disk is temporary (the keyword index and DuckDB file are rebuilt automatically); no cron
+jobs or background workers (the daily `scripts/scheduler.py` refresh does not run there: monitoring and the warehouse
+are refreshed from the admin pages); the free PostgreSQL database expires ~30 days after creation and has no backups.
+Check the current limits on Render's pricing page.
